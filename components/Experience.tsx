@@ -11,6 +11,7 @@ import Value from "./sections/Value";
 import Core from "./sections/Core";
 import Cases from "./sections/Cases";
 import Lighthouse from "./sections/Lighthouse";
+import Pipeline from "./sections/Pipeline";
 import Contact from "./sections/Contact";
 import Extras from "./Extras";
 import * as G from "@/lib/geometry";
@@ -25,7 +26,7 @@ gsap.registerPlugin(ScrollTrigger, MorphSVGPlugin);
  * fixed, viewport-sized SVG) can line up with its anchors exactly. Between
  * pins, the thread morphs while the next section scrolls in.
  */
-const PINS = { hero: 1, value: 1.2, core: 2, cases: 2.2, lighthouse: 1.4, contact: 0.9 } as const;
+const PINS = { hero: 1, value: 1.2, core: 2, cases: 2.2, lighthouse: 1.4, pipeline: 1.2, contact: 0.9 } as const;
 type Key = keyof typeof PINS;
 const KEYS = Object.keys(PINS) as Key[];
 
@@ -43,6 +44,7 @@ const RESTS: Record<Key, [number, number][]> = {
   core: [[0.26, 0.3], [0.75, 1]],
   cases: [[0, 0.3], [0.78, 1]],
   lighthouse: [[0.4, 1]],
+  pipeline: [[0.3, 1]],
   contact: [[0.75, 1]],
 };
 
@@ -180,6 +182,7 @@ export default function Experience() {
         return [r.x + r.w / 2, r.y + r.h / 2];
       });
       const gaugeR = rel(one("[data-anchor='gauge']"), "lighthouse").w / 2;
+      const pipeNodes = q("[data-anchor='pipe-node']").map((el) => rel(el, "pipeline"));
       const ringCx = btnCenters.reduce((a, p) => a + p[0], 0) / btnCenters.length;
       const ringCy = btnCenters[0][1];
       const base = Math.min(W, H);
@@ -200,6 +203,7 @@ export default function Experience() {
         frame2: G.frame(c2, chamfer),
         dashes: G.dashesAt(gaugeCenters, gaugeR),
         gauges: G.ringsAt(gaugeCenters, gaugeR),
+        pipe: G.connectors(pipeNodes),
         dot: G.rings(ringCx, ringCy, [1.5, 1.5, 1.5, 1.5]),
         rings: G.rings(ringCx, ringCy, [0.05, 0.1, 0.16, 0.23].map((f) => f * base)),
         buttons: G.ringsAt(btnCenters, btnR),
@@ -207,7 +211,7 @@ export default function Experience() {
 
       /* ---- Scroll spans ---- */
       const span = (k: Key): Span => ({ s: pins[k].start, e: pins[k].end, L: pins[k].end - pins[k].start });
-      const h = span("hero"), v = span("value"), c = span("core"), k = span("cases"), l = span("lighthouse"), f = span("contact");
+      const h = span("hero"), v = span("value"), c = span("core"), k = span("cases"), l = span("lighthouse"), p = span("pipeline"), f = span("contact");
       const at = (p: Span, t: number) => p.s + p.L * t;
       const mid = (a: number, b: number) => a + (b - a) / 2;
 
@@ -261,9 +265,14 @@ export default function Experience() {
       tl.fromTo(q("[data-lh-reveal]"), { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: l.L * 0.18, stagger: l.L * 0.05 }, l.s - (l.s - kl) * 0.5);
       tl.fromTo(q("[data-gauge]"), { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: l.L * 0.22, stagger: l.L * 0.04 }, l.s - (l.s - kl) * 0.2);
 
-      /* 6 · The rings condense to a point, then bloom into rings around each button. */
-      const kf = mid(l.e, f.s);
-      morph(S.dot, l.e, kf, "power3.in");
+      /* 6 · The four gauge rings unroll into the four edges of the pipeline graph. */
+      morph(S.pipe, l.e, p.s, "power2.inOut");
+      tl.fromTo(q("[data-pipe-reveal]"), { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: p.L * 0.16, stagger: p.L * 0.05 }, p.s - (p.s - l.e) * 0.5);
+      tl.fromTo(q("[data-pipe-node]"), { autoAlpha: 0, scale: 0.92 }, { autoAlpha: 1, scale: 1, duration: p.L * 0.14, stagger: p.L * 0.035 }, p.s - (p.s - l.e) * 0.25);
+
+      /* 7 · The edges condense to a point, then bloom into rings around each button. */
+      const kf = mid(p.e, f.s);
+      morph(S.dot, p.e, kf, "power3.in");
       morph(S.rings, kf, f.s, "expo.out");
       morph(S.buttons, f.s, at(f, 0.6), "power2.inOut");
       tl.fromTo(q("[data-btn]"), { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: f.L * 0.3, stagger: f.L * 0.05 }, at(f, 0.25));
@@ -461,6 +470,9 @@ export default function Experience() {
         </div>
         <div data-spacer="lighthouse">
           <Lighthouse />
+        </div>
+        <div data-spacer="pipeline">
+          <Pipeline />
         </div>
         <div data-spacer="contact">
           <Contact />

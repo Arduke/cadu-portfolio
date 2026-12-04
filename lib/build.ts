@@ -2,7 +2,8 @@
  * What is running right now. The pipeline injects these at build time
  * (.github/workflows/pipeline.yml → deploy jobs); a local build shows "dev".
  */
-export const REPO_URL = "https://github.com/Arduke/cadu-portfolio";
+export const REPO = "Arduke/cadu-portfolio";
+export const REPO_URL = `https://github.com/${REPO}`;
 
 export type BuildInfo = { version: string; sha: string; href: string };
 

@@ -11,7 +11,7 @@ export default function Contact() {
       data-section="contact"
       className="relative z-10 flex h-svh flex-col items-center justify-center overflow-hidden px-6 text-center"
     >
-      <p className="eyebrow">{"// 05 — open channel"}</p>
+      <p className="eyebrow">{"// 06 — open channel"}</p>
       <p className="mt-3 font-mono text-xs uppercase tracking-wider text-mist md:text-sm">{contact.meta}</p>
       <h2 className="type-heading mt-4 max-w-[14ch] text-[clamp(2.1rem,5.6vw,5rem)]">
         <Decode text={contact.title} />

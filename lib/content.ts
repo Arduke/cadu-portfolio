@@ -94,6 +94,18 @@ export const lighthouse = {
   },
 };
 
+export const pipeline = {
+  title: "Watch this page ship itself",
+  body: "Nothing reaches this site without passing the pipeline below. This is the latest run on main, read live from GitHub Actions: the page you're reading was shipped by one of these.",
+  stages: {
+    checks: "checks",
+    gate: "ci-passed",
+    release: "release",
+    deploy: "deploy",
+    live: "this page",
+  },
+};
+
 export const contact = {
   meta: "IFSP graduate | 6+ years experience",
   title: "Let’s make your next page fast",

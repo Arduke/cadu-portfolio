@@ -3,6 +3,7 @@ import {
   POINTS,
   SUBPATHS,
   bend,
+  connectors,
   dashesAt,
   frame,
   graph,
@@ -53,6 +54,27 @@ describe("toPath", () => {
   });
 });
 
+describe("connectors", () => {
+  const ends = (d: string) => parse(d).map((s) => [s[0], s[s.length - 1]]);
+
+  it("joins side-by-side boxes right edge to left edge", () => {
+    const boxes = [0, 1, 2, 3, 4].map((i) => ({ x: i * 200, y: i === 0 ? 0 : 40, w: 150, h: i === 0 ? 140 : 60 }));
+    const [first, second] = ends(connectors(boxes));
+    expect(first).toEqual([[150, 70], [200, 70]]); // leaves the tall box at its middle, enters the next one at its middle
+    expect(second).toEqual([[350, 70], [400, 70]]);
+  });
+
+  it("joins stacked boxes bottom edge to top edge", () => {
+    const boxes = [0, 1, 2, 3, 4].map((i) => ({ x: 20, y: i * 80, w: 300, h: 50 }));
+    const [first] = ends(connectors(boxes));
+    expect(first).toEqual([[170, 50], [170, 80]]);
+  });
+
+  it("needs exactly five boxes", () => {
+    expect(() => connectors([{ x: 0, y: 0, w: 1, h: 1 }])).toThrow(/Expected 5 boxes/);
+  });
+});
+
 /**
  * The morph invariant: MorphSVG maps vertex i of subpath k onto the same vertex
  * of the next shape, so EVERY keyframe must have the same structure.
@@ -72,6 +94,8 @@ describe("every keyframe shape is morph-compatible", () => {
     rings: rings(200, 200, [2, 8, 16, 32]),
     dashesAt: dashesAt(centers, 6),
     ringsAt: ringsAt(centers, 24),
+    connectorsRow: connectors([0, 1, 2, 3, 4].map((i) => ({ x: i * 200, y: 100, w: 150, h: 60 }))),
+    connectorsColumn: connectors([0, 1, 2, 3, 4].map((i) => ({ x: 20, y: i * 80, w: 300, h: 50 }))),
   };
 
   it.each(Object.entries(shapes))("%s keeps 4 subpaths x 96 vertices", (_name, d) => {

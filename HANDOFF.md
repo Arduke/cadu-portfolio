@@ -11,7 +11,8 @@ Estou continuando melhorias no meu portfólio (Next 16 + React 19 + Tailwind v4 
 ## Já feito (não refazer)
 - **Redesign "Neon Night City"** (paleta, fontes, linha SVG neon com pacote de dados, glitch, decode, chanfros, grid synthwave, scanlines).
 - **Modo tracking fake (GA4/GTM)**, **seção Lighthouse ao vivo** (`/api/lighthouse` + gauges + Web Vitals), **terminal `~`**, **cursor em mira**, **robots/sitemap/canonical/Open Graph** (detalhes no README, seção "Extras").
-- Seção Lighthouse é a `// 04`, contato virou `// 05`. A linha vai: moldura do case 2 → 4 traços → anel em volta de cada gauge → ponto → anéis → botões.
+- Seção Lighthouse é a `// 04`, **pipeline ao vivo ("ship log") é a `// 05`** (`/api/pipeline`), contato virou `// 06`. A linha vai: moldura do case 2 → 4 traços → anel em volta de cada gauge → 4 arestas entre as 5 caixas do pipeline → ponto → anéis → botões.
+- CI/CD: repo `Arduke/cadu-portfolio`, `main` protegida (só PR com título Conventional Commits), deploy no Vercel pelo GitHub Actions. Ver README, seção "CI/CD".
 - Última auditoria (2026-12-02, Lighthouse 13.7.0 local): mobile 97–99, desktop 100; acessibilidade, boas práticas e SEO 100 nos dois; CLS 0.
 
 ## Decisões que NÃO podem ser desfeitas
@@ -22,12 +23,12 @@ Estou continuando melhorias no meu portfólio (Next 16 + React 19 + Tailwind v4 
 5. A entrada do hero é CSS puro (`[data-intro]` + `--i`), nunca começando 100% escondida. O subtítulo do hero (LCP no mobile) não é animado.
 6. A vibração do pulso usa `transform` CSS no `<svg>`.
 7. Só animar `transform`/`opacity`; nada de `filter`/`backdrop-filter` animado; tudo desliga com `prefers-reduced-motion`.
-8. Tracking, terminal e mira são chunks separados carregados sob demanda; a seção Lighthouse só busca a API quando chega perto da tela; `web-vitals` carrega em idle. Nada disso pode ir para o carregamento inicial.
+8. Tracking, terminal e mira são chunks separados carregados sob demanda; as seções Lighthouse e Pipeline só buscam a API quando chegam perto da tela (e o Pipeline só faz polling enquanto está na tela); `web-vitals` carrega em idle. Nada disso pode ir para o carregamento inicial.
 9. Painel dataLayer tem altura fixa (crescer para cima gerava layout shift).
 
 ## Pendências
 - Links de contato ainda são `TODO` em `lib/content.ts`.
-- Configurar no host: `NEXT_PUBLIC_SITE_URL` e `PSI_API_KEY` (ver `.env.example`).
+- Configurar no host: `NEXT_PUBLIC_SITE_URL`, `PSI_API_KEY` e `GH_PIPELINE_TOKEN` (ver `.env.example`).
 - CLS em touch (pins `fixed`) ainda pode subir quando um pin engata no meio de um scroll rápido; não afeta o Lighthouse de laboratório.
 
 ## Auditoria
