@@ -1,5 +1,8 @@
 import { contact } from "@/lib/content";
 import Decode from "@/components/Decode";
+import { buildInfo } from "@/lib/build";
+
+const build = buildInfo();
 
 export default function Contact() {
   return (
@@ -32,7 +35,19 @@ export default function Contact() {
       </ul>
 
       <footer className="absolute inset-x-0 bottom-6 flex justify-between gap-4 px-6 font-mono text-[11px] uppercase tracking-wider text-mist md:px-12 lg:px-20">
-        <span>© 2026 Carlos Eduardo</span>
+        <span>
+          © 2026 Carlos Eduardo{" "}
+          <a
+            href={build.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={`Build ${build.version}${build.sha ? `, commit ${build.sha}` : ""}`}
+            className="text-signal transition-colors hover:text-signal-hot"
+          >
+            · {build.version}
+            {build.sha && <span className="hidden text-mist/70 sm:inline"> · {build.sha}</span>}
+          </a>
+        </span>
         <span className="hidden md:inline">
           press <kbd className="text-signal">~</kbd> for a shell
         </span>
