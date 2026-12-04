@@ -168,6 +168,29 @@ export function frame(r: Rect, c = 18): string {
   ]);
 }
 
+/**
+ * Pipeline graph: the four edges between five stage boxes, drawn like the
+ * GitHub Actions graph. Each edge leaves box k, runs to the midpoint of the gap,
+ * turns, and enters box k+1. Boxes side by side connect right edge → left edge;
+ * stacked boxes (narrow screens) connect bottom → top.
+ */
+export function connectors(boxes: Rect[]): string {
+  if (boxes.length !== SUBPATHS + 1) throw new Error(`Expected ${SUBPATHS + 1} boxes, got ${boxes.length}`);
+  return toPath(
+    boxes.slice(0, SUBPATHS).map((a, i) => {
+      const b = boxes[i + 1];
+      const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
+      const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+      if (Math.abs(bx - ax) >= Math.abs(by - ay)) {
+        const x0 = a.x + a.w, x1 = b.x, mx = (x0 + x1) / 2;
+        return [[x0, ay], [mx, ay], [mx, by], [x1, by]] as Pt[];
+      }
+      const y0 = a.y + a.h, y1 = b.y, my = (y0 + y1) / 2;
+      return [[ax, y0], [ax, my], [bx, my], [bx, y1]] as Pt[];
+    }),
+  );
+}
+
 /** A circle as an open polyline (a hair short of closed, so it stays "open"). */
 function circle(cx: number, cy: number, r: number): Pt[] {
   const pts: Pt[] = [];

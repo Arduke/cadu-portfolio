@@ -335,6 +335,17 @@ html.lenis body {
     linear-gradient(var(--color-neon), var(--color-neon)) right center / 12px 1px no-repeat;
 }
 
+/* Pipeline: a status icon pops in when its state changes (it's keyed by status, so it remounts). */
+.pipe-pop {
+  transform-origin: center;
+  animation: pipe-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.4) both;
+}
+@keyframes pipe-pop {
+  0% { transform: scale(0.3); opacity: 0; }
+  60% { transform: scale(1.2); opacity: 1; }
+  100% { transform: scale(1); }
+}
+
 :focus-visible {
   outline: 2px solid var(--color-signal);
   outline-offset: 4px;
@@ -348,7 +359,8 @@ html.lenis body {
   .glitch-hover:hover,
   .glitch-hover:focus-visible,
   .grid-floor > div,
-  .term-drop {
+  .term-drop,
+  .pipe-pop {
     animation: none;
   }
   .trk-box,
