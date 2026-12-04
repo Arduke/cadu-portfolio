@@ -1,0 +1,87 @@
+# Carlos Eduardo (Cadu) — Portfolio
+
+A single-page portfolio built around one idea: **The Performance Thread**, a single SVG path that never disappears. It pulses in the hero, stretches into a divider, bends into a vertical timeline, splits into parallel requests, becomes a frame-time graph, frames each case study, and finally condenses into a point that blooms into the rings around the contact buttons.
+
+Stack: Next.js (App Router), Tailwind CSS v4, GSAP + ScrollTrigger + MorphSVG, Lenis.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm run build && npm start
+```
+
+MorphSVG ships in the public `gsap` npm package (all GSAP plugins have been free since 3.13), so no private registry or token is needed.
+
+## CI/CD
+
+Every PR and every push to `main` runs [`pipeline.yml`](.github/workflows/pipeline.yml):
+
+| Stage | What blocks the pipeline |
+|---|---|
+| `npm ci` | `package-lock.json` out of sync, or install fails |
+| `lint` | any ESLint error **or warning** (`--max-warnings=0`) |
+| `typecheck` | any TypeScript error |
+| `test` | any failing Vitest test |
+| `build` | `next build` fails |
+| `audit` | a high/critical vulnerability in production deps; on PRs, a newly added vulnerable dependency |
+| `ci-passed` | the gate: green only if all of the above are green. Deploys `need` it. |
+| `release` | on `main` only: [semantic-release](https://semantic-release.gitbook.io) reads the commits since the last tag and creates tag `vX.Y.Z` + a GitHub Release |
+| `deploy-*` | Vercel, preview per PR and production on `main`, built with `NEXT_PUBLIC_APP_VERSION` |
+
+Also: CodeQL security scanning ([`codeql.yml`](.github/workflows/codeql.yml)), a Conventional Commits check on PR titles ([`pr-title.yml`](.github/workflows/pr-title.yml)) and Dependabot.
+
+**Versioning.** PRs are squash-merged, so the PR title is the commit that decides the version: `fix: …` → patch, `feat: …` → minor, `feat!: …` (or `BREAKING CHANGE:` in the body) → major. `chore:`, `docs:`, `ci:` and the like ship without a new version.
+
+**Run the same checks locally:** `npm run verify`.
+
+**Turning on deploys.** Vercel's own Git deploys are off (`vercel.json`), so nothing reaches production without passing the pipeline. In the GitHub repo add secrets `VERCEL_TOKEN`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` and the variable `VERCEL_ENABLED=true`.
+
+## Before publishing
+
+- Replace the `TODO` contact links in `lib/content.ts` (LinkedIn, GitHub, WhatsApp, email).
+- All copy lives in `lib/content.ts`.
+- Copy `.env.example` to `.env.local` (or set them on the host):
+  - `NEXT_PUBLIC_SITE_URL`: the public origin. Used for canonical, Open Graph, `robots.txt`, `sitemap.xml`, and as the page PageSpeed Insights audits. On Vercel the production domain is picked up automatically.
+  - `PSI_API_KEY`: server-only PageSpeed Insights API key for `/api/lighthouse`. Without it (or on localhost) the Lighthouse section shows the baseline from `lib/content.ts`.
+
+## Extras
+
+| Feature | Where | Notes |
+| --- | --- | --- |
+| Fake GA4/GTM tracking | `components/tracking/*`, `lib/tracking.ts` | Starts when the "Data & analytics" card is visible. Clicks and focus get an outline + tooltip and a real `window.dataLayer.push`; also `section_view` (with `engagement_time_msec`) and `scroll_depth`. `[ disable ]` is stored in `localStorage` (`cadu:tracking`). Loaded as its own chunk only when triggered. |
+| Live Lighthouse | `app/api/lighthouse/route.ts`, `components/sections/Lighthouse.tsx` | PSI API with a field mask, cached 24 h (`next.revalidate`). `?fresh=1` skips the cache, throttled to one run per 5 min per strategy per server instance. Web Vitals of the visit via `web-vitals`, loaded at idle. The thread draws a ring around each gauge. |
+| Hidden terminal | `components/terminal/*` | `~` or `` ` `` (also the ABNT2 dead key), or tap the `// CADU_` logo. `help`, `whoami`, `ls cases`, `cat case_01`, `lighthouse`, `tracking on/off`, `contact`, `clear`, `exit`. |
+| Crosshair cursor | `components/Crosshair.tsx` | Mouse only, off with reduced motion. |
+| SEO | `app/robots.ts`, `app/sitemap.ts`, `app/opengraph-image.tsx`, metadata in `app/layout.tsx` | |
+
+## How the motion works
+
+| File | Role |
+| --- | --- |
+| `lib/geometry.ts` | Builds every keyframe of the thread. Each shape is exactly 4 open subpaths × 96 points, so MorphSVG always morphs vertex-to-vertex and the line never jumps or re-orders. |
+| `components/Thread.tsx` | The fixed, viewport-sized SVG. One `<path>` in `<defs>`, drawn three times with `<use>` (halo, glow, core) for a neon look without a blur filter. |
+| `components/Experience.tsx` | The section pins, the **master timeline**, and its scrub + snap. |
+| `components/SmoothScroll.tsx` | Lenis, mounted in `app/layout.tsx` and driven by GSAP's ticker. |
+| `components/sections/*` | Section markup. Each has invisible `data-anchor` elements that tell the thread where to go. |
+
+**Pins.** Every section is pinned for a set number of viewport heights (`PINS` in `Experience.tsx`). While pinned, the section is frozen in the viewport, so a shape built from its anchors lines up exactly with the content. Between pins, the thread morphs while the next section scrolls in.
+
+**One timeline, measured in scroll pixels.** Rather than many competing ScrollTriggers, there is one paused GSAP timeline whose time unit is scroll pixels. Each morph and content change is placed at the scroll offset where it should happen, and a single ScrollTrigger moves the timeline's playhead with `scrub: 1.2`, snapping between the resting states of the five sections. Fast scrubbing in either direction can't render out of order. The timeline is rebuilt on every ScrollTrigger refresh (resize, font load), from fresh anchor measurements.
+
+**Anchors are never animated.** Content that moves (cards sliding, buttons scaling) is a sibling of its anchor, so transforms never distort the measured geometry.
+
+**Performance notes**
+- No SVG filters; glow is layered strokes.
+- The hero oscillation is one `transform` attribute on a `<g>`, switched off as soon as the pulse flattens.
+- The FPS meter in the Core section is real (`requestAnimationFrame`) and only runs while that section is on screen.
+- The hero shows this visit's real Largest Contentful Paint via `PerformanceObserver`.
+- `prefers-reduced-motion`: Lenis, snap, scrub smoothing and the oscillation are disabled and the intro is skipped; the thread still follows the scrollbar, since the user drives it directly.
+
+## Tuning
+
+- Smoothing and snap: `SCRUB`, `RESTS` and `SNAP_COMMIT` in `components/Experience.tsx`.
+- Pin lengths: `PINS` in `components/Experience.tsx`.
+- Where a card sits (and so where its frame is drawn): `BOX` in `components/sections/Cases.tsx`.
+- Colours and type: the `@theme` block in `app/globals.css`.

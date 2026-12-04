@@ -1,0 +1,365 @@
+@import "tailwindcss";
+
+/*
+ * Palette: Neon Night City. Magenta and cyan tubes on a violet-black street.
+ * The thread is the brightest thing on the page; the rest stays quiet.
+ */
+@theme {
+  --color-ink: #07040d;
+  --color-panel: #110a1c;
+  --color-line: #2a1f3d;
+  --color-mist: #9a93ad;
+  --color-paper: #ece9f5;
+  --color-signal: #05d9e8;
+  --color-signal-hot: #7df9ff;
+  --color-neon: #ff2a6d;
+  --color-neon-hot: #ff7aa2;
+
+  --font-sans: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-grotesk), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+html {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  background:
+    radial-gradient(70% 55% at 85% 0%, rgb(255 42 109 / 0.13) 0%, transparent 70%),
+    radial-gradient(60% 50% at 0% 30%, rgb(5 217 232 / 0.08) 0%, transparent 70%),
+    var(--color-ink);
+  overflow-x: clip;
+}
+
+/* Scanlines: one static, fixed layer. Never animated, so it costs no frames. */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.22) 0 1px, transparent 1px 3px);
+  opacity: 0.5;
+}
+
+::selection {
+  background: var(--color-neon);
+  color: var(--color-ink);
+}
+
+/* Lenis */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis.lenis-stopped {
+  overflow: hidden;
+}
+
+/* Display type: tight, uppercase, a little machine-made. */
+.type-display {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.04em;
+  line-height: 0.9;
+  text-transform: uppercase;
+}
+.type-heading {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 0.98;
+}
+
+/* Small mono label above each section heading: "// 02 — value". */
+.eyebrow {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--color-neon);
+}
+@media (min-width: 768px) {
+  .eyebrow {
+    font-size: 12px;
+  }
+}
+
+/* Chamfered corners, the street-sign cut used by buttons, tags and panels. */
+.chamfer {
+  clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+}
+
+/* HUD corner brackets on a positioned box. */
+.hud::before,
+.hud::after {
+  content: "";
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  pointer-events: none;
+}
+.hud::before {
+  top: 0;
+  left: 0;
+  border-top: 2px solid var(--color-signal);
+  border-left: 2px solid var(--color-signal);
+}
+.hud::after {
+  right: 0;
+  bottom: 0;
+  border-right: 2px solid var(--color-signal);
+  border-bottom: 2px solid var(--color-signal);
+}
+
+/*
+ * RGB-split glitch. The two copies are pseudo-elements offset sideways; every
+ * few seconds they jump for a split second. Only transform and clip-path
+ * change, on a small box, so it stays cheap.
+ */
+.glitch {
+  position: relative;
+  display: inline-block;
+}
+.glitch::before,
+.glitch::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  mix-blend-mode: screen;
+}
+.glitch::before {
+  color: var(--color-neon);
+  transform: translateX(-0.025em);
+  animation: glitch-a 4.2s steps(1) infinite 1.6s;
+}
+.glitch::after {
+  color: var(--color-signal);
+  transform: translateX(0.025em);
+  animation: glitch-b 4.2s steps(1) infinite 1.6s;
+}
+@keyframes glitch-a {
+  0%, 91%, 100% { transform: translateX(-0.025em); clip-path: none; }
+  92% { transform: translate(-0.07em, 0.02em); clip-path: inset(12% 0 58% 0); }
+  94% { transform: translate(0.05em, -0.01em); clip-path: inset(62% 0 8% 0); }
+  96% { transform: translate(-0.04em, 0); clip-path: inset(30% 0 40% 0); }
+}
+@keyframes glitch-b {
+  0%, 91%, 100% { transform: translateX(0.025em); clip-path: none; }
+  92% { transform: translate(0.07em, -0.02em); clip-path: inset(55% 0 20% 0); }
+  94% { transform: translate(-0.05em, 0.01em); clip-path: inset(5% 0 70% 0); }
+  96% { transform: translate(0.04em, 0); clip-path: inset(40% 0 35% 0); }
+}
+
+/* Hover glitch for links and buttons: a quick RGB shake of the label. */
+.glitch-hover:hover,
+.glitch-hover:focus-visible {
+  animation: shake 0.32s steps(2) 1;
+  text-shadow: -2px 0 var(--color-neon), 2px 0 var(--color-signal);
+}
+@keyframes shake {
+  0% { transform: translate(0); }
+  25% { transform: translate(-2px, 1px); }
+  50% { transform: translate(2px, -1px); }
+  75% { transform: translate(-1px, 0); }
+  100% { transform: translate(0); }
+}
+
+/*
+ * Decode headings (see components/Decode.tsx): each letter keeps its real
+ * glyph for layout, invisible while a random glyph is drawn on top of it, so
+ * the line never changes width while it scrambles.
+ */
+.decode-word {
+  display: inline-block;
+  white-space: nowrap;
+}
+.decode-ch {
+  position: relative;
+}
+.decode-ch[data-g] {
+  color: transparent;
+}
+.decode-ch[data-g]::after {
+  content: attr(data-g);
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--color-signal);
+}
+
+/* Synthwave floor: a perspective grid that drifts toward the viewer. */
+.grid-floor {
+  position: fixed;
+  inset: auto 0 0 0;
+  height: 42svh;
+  z-index: 0;
+  pointer-events: none;
+  perspective: 320px;
+  overflow: hidden;
+  opacity: 0.32;
+  -webkit-mask-image: linear-gradient(to top, black 10%, transparent 95%);
+  mask-image: linear-gradient(to top, black 10%, transparent 95%);
+}
+.grid-floor > div {
+  position: absolute;
+  left: -50%;
+  right: -50%;
+  bottom: 0;
+  height: 260%;
+  transform-origin: 50% 100%;
+  background-image:
+    linear-gradient(to bottom, rgb(255 42 109 / 0.55) 1px, transparent 1px),
+    linear-gradient(to right, rgb(5 217 232 / 0.45) 1px, transparent 1px);
+  background-size: 64px 40px;
+  transform: rotateX(62deg) translateY(0);
+  animation: grid-drift 3.2s linear infinite;
+  will-change: transform;
+}
+@keyframes grid-drift {
+  to {
+    transform: rotateX(62deg) translateY(40px);
+  }
+}
+
+/*
+ * Hero intro: pure CSS, so it starts on the first paint instead of waiting for
+ * JS. Lines start only partly lowered and faint (never fully clipped or at
+ * opacity 0), so the headline still counts as the Largest Contentful Paint.
+ */
+@keyframes intro-rise {
+  from {
+    transform: translateY(38%);
+    opacity: 0.2;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+[data-intro] {
+  animation: intro-rise 1.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: calc(120ms + var(--i, 0) * 90ms);
+}
+
+/*
+ * Fake tracking mode (components/tracking). The outline and tooltip are
+ * positioned once and only fade out (opacity), so they never cause layout.
+ */
+.trk-box,
+.trk-tip {
+  position: fixed;
+  pointer-events: none;
+  animation: trk-fade 1.8s ease-out both;
+}
+.trk-box {
+  border: 1px solid var(--color-neon);
+  box-shadow: 0 0 0 1px rgb(255 42 109 / 0.35), 0 0 18px rgb(255 42 109 / 0.45), inset 0 0 12px rgb(255 42 109 / 0.2);
+}
+.trk-tip {
+  width: 224px;
+  padding: 8px 10px;
+  background: var(--color-panel);
+  border-left: 2px solid var(--color-signal);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  line-height: 1.55;
+  color: var(--color-paper);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.trk-k {
+  color: var(--color-signal);
+}
+@keyframes trk-fade {
+  0% { opacity: 0; }
+  8%, 70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.trk-toast {
+  translate: -50% 0;
+  animation: trk-toast 3.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes trk-toast {
+  0% { opacity: 0; transform: translateY(-10px); }
+  10%, 80% { opacity: 1; transform: none; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+
+/* Hidden terminal (~): drops in from the top, Quake-style. */
+.term-drop {
+  animation: term-drop 0.32s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes term-drop {
+  from { transform: translateY(-100%); }
+  to { transform: none; }
+}
+
+/* The prompt line is the focus indicator; no extra ring around it. */
+.term-input:focus-visible {
+  outline: none;
+}
+
+/* Mouse reticle (components/Crosshair.tsx): a ring and four ticks around the pointer. */
+.crosshair::before,
+.crosshair::after {
+  content: "";
+  position: absolute;
+}
+.crosshair::before {
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgb(5 217 232 / 0.65);
+  border-radius: 50%;
+}
+.crosshair::after {
+  left: -22px;
+  top: -22px;
+  width: 44px;
+  height: 44px;
+  background:
+    linear-gradient(var(--color-neon), var(--color-neon)) center top / 1px 12px no-repeat,
+    linear-gradient(var(--color-neon), var(--color-neon)) center bottom / 1px 12px no-repeat,
+    linear-gradient(var(--color-neon), var(--color-neon)) left center / 12px 1px no-repeat,
+    linear-gradient(var(--color-neon), var(--color-neon)) right center / 12px 1px no-repeat;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-signal);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-intro],
+  .glitch::before,
+  .glitch::after,
+  .glitch-hover:hover,
+  .glitch-hover:focus-visible,
+  .grid-floor > div,
+  .term-drop {
+    animation: none;
+  }
+  .trk-box,
+  .trk-tip {
+    animation: trk-fade-still 1.8s steps(1) both;
+  }
+  .trk-toast {
+    animation: trk-fade-still 3.4s steps(1) both;
+  }
+}
+@keyframes trk-fade-still {
+  0% { opacity: 1; }
+  100% { opacity: 0; }
+}

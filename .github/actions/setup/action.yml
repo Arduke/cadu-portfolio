@@ -1,0 +1,12 @@
+name: Setup
+description: Node from .nvmrc + npm cache + clean install (fails if package-lock.json is out of sync).
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version-file: .nvmrc
+        cache: npm
+    - name: npm ci
+      shell: bash
+      run: npm ci --no-audit --no-fund

@@ -1,0 +1,204 @@
+# The whole delivery pipeline in one workflow, so one run = one row in the CI/CD view:
+#
+#   PR:        lint ┐
+#              types ├─▶ ci-passed ─▶ deploy-preview
+#              test  │
+#              build │
+#              audit ┘
+#
+#   main:      (same checks) ─▶ ci-passed ─▶ release (vX.Y.Z) ─▶ deploy-production
+#
+# Nothing deploys unless every check passed: deploy jobs `need` the gate.
+name: pipeline
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: pipeline-${{ github.ref }}
+  # Never cancel a run on main halfway through a release/deploy.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm run lint
+
+  typecheck:
+    name: typecheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm run typecheck
+
+  test:
+    name: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm test
+
+  build:
+    name: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - uses: actions/cache@v6
+        with:
+          path: .next/cache
+          key: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-${{ hashFiles('app/**', 'components/**', 'lib/**') }}
+          restore-keys: next-${{ runner.os }}-${{ hashFiles('package-lock.json') }}-
+      - run: npm run build
+
+  audit:
+    name: audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      # Production dependencies with a known high/critical vulnerability block the pipeline.
+      - name: npm audit (production deps)
+        run: npm audit --omit=dev --audit-level=high
+      # On PRs, also block newly added dependencies that are vulnerable or have a bad licence.
+      - name: dependency review
+        if: github.event_name == 'pull_request'
+        uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: high
+          comment-summary-in-pr: on-failure
+
+  # Single required status check for branch protection: green only if every check above is green.
+  ci-passed:
+    name: ci-passed
+    if: always()
+    needs: [lint, typecheck, test, build, audit]
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: All checks passed?
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "results: $RESULTS"
+          for r in $RESULTS; do
+            if [ "$r" != "success" ]; then echo "::error::A required check did not pass ($r) - deploy blocked."; exit 1; fi
+          done
+
+  release:
+    name: release
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: ci-passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write # create the tag and the GitHub Release
+      issues: write
+      pull-requests: write
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      released: ${{ steps.version.outputs.released }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # semantic-release reads every commit since the last tag
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: semantic-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: npx --yes semantic-release@26
+      - name: Resolve version
+        id: version
+        run: |
+          git fetch --tags --force --quiet
+          NEW=$(git tag --points-at HEAD --list 'v*' | sort -V | tail -n1)
+          if [ -n "$NEW" ]; then
+            echo "released=true" >> "$GITHUB_OUTPUT"; V="$NEW"
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"; V=$(git describe --tags --abbrev=0 --match 'v*' 2>/dev/null || echo v0.0.0)
+          fi
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          echo "### Version: \`$V\`" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-production:
+    name: deploy-production
+    # Turn on by setting the repository variable VERCEL_ENABLED=true (plus the 3 VERCEL_* secrets).
+    if: vars.VERCEL_ENABLED == 'true'
+    needs: release
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      NEXT_PUBLIC_APP_VERSION: ${{ needs.release.outputs.version }}
+      NEXT_PUBLIC_COMMIT_SHA: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm i -g vercel@68 --no-audit --no-fund
+      - run: vercel pull --yes --environment=production --token=${{ secrets.VERCEL_TOKEN }}
+      - run: vercel build --prod --token=${{ secrets.VERCEL_TOKEN }}
+      - name: vercel deploy
+        id: deploy
+        run: |
+          URL=$(vercel deploy --prebuilt --prod --token=${{ secrets.VERCEL_TOKEN }})
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "### Deployed \`$NEXT_PUBLIC_APP_VERSION\` → $URL" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy-preview:
+    name: deploy-preview
+    if: github.event_name == 'pull_request' && vars.VERCEL_ENABLED == 'true' && github.event.pull_request.head.repo.full_name == github.repository
+    needs: ci-passed
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment:
+      name: preview
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      NEXT_PUBLIC_APP_VERSION: pr-${{ github.event.pull_request.number }}
+      NEXT_PUBLIC_COMMIT_SHA: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: npm i -g vercel@68 --no-audit --no-fund
+      - run: vercel pull --yes --environment=preview --token=${{ secrets.VERCEL_TOKEN }}
+      - run: vercel build --token=${{ secrets.VERCEL_TOKEN }}
+      - name: vercel deploy
+        id: deploy
+        run: |
+          URL=$(vercel deploy --prebuilt --token=${{ secrets.VERCEL_TOKEN }})
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "### Preview → $URL" >> "$GITHUB_STEP_SUMMARY"
