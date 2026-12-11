@@ -79,7 +79,18 @@ export const tracking = {
   toast: "tracking session started",
   panelTitle: "dataLayer",
   disable: "[ disable ]",
-  disclaimer: "simulation — no data leaves your browser",
+  disclaimer: "simulation — GA4 only gets page views, clicks on buttons and section views",
+};
+
+/** Real GA4 numbers read back by /api/analytics, shown in the contact section. */
+export const analytics = {
+  live: "GA4 live",
+  active: "active now",
+  events: "events · last 30 min",
+  click: "click",
+  clicks: "clicks",
+  loading: "GA4 · reading…",
+  offline: "GA4 · not connected",
 };
 
 export const lighthouse = {

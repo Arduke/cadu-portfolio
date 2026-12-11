@@ -276,6 +276,7 @@ export default function Experience() {
       morph(S.rings, kf, f.s, "expo.out");
       morph(S.buttons, f.s, at(f, 0.6), "power2.inOut");
       tl.fromTo(q("[data-btn]"), { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: f.L * 0.3, stagger: f.L * 0.05 }, at(f, 0.25));
+      tl.fromTo(q("[data-live]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: f.L * 0.2 }, at(f, 0.45));
 
       // Make the timeline exactly as long as the page can scroll.
       maxScroll = Math.max(ScrollTrigger.maxScroll(window), f.e);
@@ -433,6 +434,7 @@ export default function Experience() {
       <header data-header data-flow="header" className="fixed inset-x-0 top-0 z-30 flex items-center justify-between px-6 py-5 text-sm md:px-12 lg:px-20">
         <button
           type="button"
+          data-track="header_terminal"
           onClick={openTerminal}
           aria-label="Open terminal (~)"
           className="py-2 font-mono text-[13px] tracking-wider text-signal hover:text-signal-hot"
@@ -446,6 +448,7 @@ export default function Experience() {
           </span>
           <button
             type="button"
+            data-track="header_get_in_touch"
             onClick={scrollToEnd}
             className="chamfer glitch-hover border border-neon/70 bg-neon/10 px-3.5 py-1.5 font-mono text-[12px] uppercase tracking-wider text-neon-hot transition-colors hover:bg-neon hover:text-ink"
           >
