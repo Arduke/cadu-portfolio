@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import Analytics from "./Analytics";
 import TrackingGate from "./tracking/TrackingGate";
 import TerminalGate from "./terminal/TerminalGate";
 
@@ -11,6 +12,7 @@ const Crosshair = dynamic(() => import("./Crosshair"), { ssr: false });
 export default function Extras() {
   return (
     <>
+      <Analytics />
       <TrackingGate />
       <TerminalGate />
       <Crosshair />
