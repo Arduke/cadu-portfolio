@@ -5,6 +5,7 @@ import {
   REALTIME_BODY,
   accessToken,
   breakdownBody,
+  describeKey,
   parsePropertyId,
   parseServiceAccount,
   runReport,
@@ -39,7 +40,7 @@ export async function GET() {
   const raw = process.env.GA_SERVICE_ACCOUNT_KEY;
   if (!raw) return fail("no-key", "GA_SERVICE_ACCOUNT_KEY is not set on the server", 503);
   const sa = parseServiceAccount(raw);
-  if (!sa) return fail("bad-key", "GA_SERVICE_ACCOUNT_KEY is not a service account key JSON", 503);
+  if (!sa) return fail("bad-key", `GA_SERVICE_ACCOUNT_KEY is not a service account key JSON (${describeKey(raw)})`, 503);
   const property = parsePropertyId(process.env.GA_PROPERTY_ID);
   if (!property) return fail("no-property", "GA_PROPERTY_ID is not set (Admin → Property details, digits only)", 503);
 

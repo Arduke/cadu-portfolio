@@ -26,23 +26,57 @@ export type AnalyticsResponse = AnalyticsReport | AnalyticsError;
 type Row = { dimensionValues?: { value?: string }[]; metricValues?: { value?: string }[] };
 export type ReportResponse = { rows?: Row[]; totals?: Row[] };
 
+/** Drops one pair of wrapping quotes (people often paste the value as "…" or '…'). */
+function unquote(s: string): string {
+  const t = s.trim();
+  const q = t[0];
+  return (q === '"' || q === "'" || q === "`") && t.endsWith(q) && t.length > 1 ? t.slice(1, -1).trim() : t;
+}
+
+function fromJson(s: string): Partial<ServiceAccount> | null {
+  try {
+    let v: unknown = JSON.parse(s);
+    // A key stored as a JSON string of the JSON ("{\"type\":…}").
+    if (typeof v === "string") v = JSON.parse(v);
+    return v && typeof v === "object" ? (v as Partial<ServiceAccount>) : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Last resort for JSON that doesn't parse, e.g. real line breaks inside private_key. */
+function fromFields(s: string): Partial<ServiceAccount> | null {
+  const email = s.match(/"client_email"\s*:\s*"([^"]+)"/)?.[1];
+  const key = s.match(/"private_key"\s*:\s*"([\s\S]*?-----END PRIVATE KEY-----[\s\S]*?)"/)?.[1];
+  return email && key ? { client_email: email, private_key: key } : null;
+}
+
 /**
- * Reads the key JSON from the env. Accepts it raw or base64-encoded, and fixes a
- * private key whose newlines were pasted as literal "\n".
+ * Reads the key JSON from the env: raw, base64-encoded, wrapped in quotes,
+ * double-encoded, or with the private key's line breaks pasted as real
+ * newlines or as literal "\n".
  */
 export function parseServiceAccount(raw: string | undefined): ServiceAccount | null {
   if (!raw?.trim()) return null;
-  const text = raw.trim();
-  const tryParse = (s: string) => {
-    try {
-      return JSON.parse(s) as Partial<ServiceAccount>;
-    } catch {
-      return null;
-    }
-  };
-  const json = tryParse(text) ?? tryParse(Buffer.from(text, "base64").toString("utf8"));
+  const text = unquote(raw);
+  const decoded = /^[A-Za-z0-9+/=\s]+$/.test(text) ? Buffer.from(text, "base64").toString("utf8") : "";
+  const json = fromJson(text) ?? fromJson(raw.trim()) ?? (decoded ? fromJson(decoded) : null) ?? fromFields(text) ?? fromFields(decoded);
   if (!json?.client_email || !json.private_key) return null;
-  return { client_email: json.client_email, private_key: json.private_key.replace(/\\n/g, "\n") };
+  return {
+    client_email: json.client_email.trim(),
+    private_key: json.private_key.replace(/\\n/g, "\n").replace(/\r\n/g, "\n"),
+  };
+}
+
+/**
+ * Safe hint for a key that didn't parse: its shape, never its content.
+ * e.g. "320 chars, starts with '-', client_email: no, private_key: yes"
+ */
+export function describeKey(raw: string): string {
+  const t = raw.trim();
+  const has = (f: string) => (t.includes(`"${f}"`) ? "yes" : "no");
+  const first = /[{"'`-]/.test(t[0] ?? "") ? `'${t[0]}'` : "a letter or digit";
+  return `${t.length} chars, starts with ${first}, client_email: ${has("client_email")}, private_key: ${has("private_key")}`;
 }
 
 /** "123456789" or "properties/123456789" → "123456789". */
