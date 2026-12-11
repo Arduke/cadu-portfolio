@@ -194,7 +194,7 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
         data-tracking-ui
         data-lenis-prevent
         aria-label="Simulated dataLayer"
-        className="chamfer fixed bottom-14 right-4 z-[56] w-[min(300px,calc(100vw-2rem))] border border-line bg-panel/95 font-mono text-[10.5px] leading-relaxed text-mist shadow-[0_0_24px_rgb(255_42_109/0.18)] md:bottom-16 md:right-6"
+        className={`chamfer fixed bottom-3 right-4 z-[56] w-[min(300px,calc(100vw-2rem))] border border-line bg-panel/95 font-mono text-[10.5px] leading-relaxed text-mist shadow-[0_0_24px_rgb(255_42_109/0.18)] md:bottom-16 md:right-6 ${open ? "" : "max-md:w-auto"}`}
       >
         <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-2">
           <button
@@ -230,7 +230,8 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
             ))}
           </ol>
         )}
-        <p className="border-t border-line px-3 py-1.5 text-[10px] text-mist/80">{tracking.disclaimer}</p>
+        {/* On phones the collapsed panel is just its header row, so it hides less of the page. */}
+        <p className={`border-t border-line px-3 py-1.5 text-[10px] text-mist/80 ${open ? "" : "max-md:hidden"}`}>{tracking.disclaimer}</p>
       </aside>
     </>
   );

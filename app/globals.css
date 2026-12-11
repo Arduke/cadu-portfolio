@@ -1,5 +1,9 @@
 @import "tailwindcss";
 
+/* Phones with a short viewport (small screens, or browser bars taking room):
+   the pinned sections tighten up so their content still fits in one screen. */
+@custom-variant short (@media (max-width: 767px) and (max-height: 640px));
+
 /*
  * Palette: Neon Night City. Magenta and cyan tubes on a violet-black street.
  * The thread is the brightest thing on the page; the rest stays quiet.
