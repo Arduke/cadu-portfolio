@@ -215,6 +215,7 @@ export default function Lighthouse() {
                   key={s}
                   type="button"
                   aria-pressed={strategy === s}
+                  data-track={`lighthouse_${s}`}
                   onClick={() => pick(s)}
                   className={`px-3 py-1.5 transition-colors ${strategy === s ? "bg-signal text-ink" : "text-mist hover:text-paper"}`}
                 >
@@ -278,6 +279,7 @@ export default function Lighthouse() {
             <div className="flex items-center justify-between gap-3">
               <button
                 type="button"
+                data-track="lighthouse_run_now"
                 onClick={runNow}
                 disabled={running}
                 aria-busy={running}

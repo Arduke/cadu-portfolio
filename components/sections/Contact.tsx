@@ -1,6 +1,7 @@
 import { contact } from "@/lib/content";
 import Decode from "@/components/Decode";
 import { buildInfo } from "@/lib/build";
+import { LiveCount, LiveStrip } from "@/components/LiveAnalytics";
 
 const build = buildInfo();
 
@@ -20,9 +21,10 @@ export default function Contact() {
       {/* Each <li> is a fixed anchor; the thread draws its ring around it. */}
       <ul className="mt-14 grid grid-cols-4 gap-3 sm:gap-6 md:mt-20 md:gap-10">
         {contact.links.map((l) => (
-          <li key={l.label} data-anchor="btn" className="size-[74px] sm:size-24 md:size-28">
+          <li key={l.label} data-anchor="btn" className="relative size-[74px] sm:size-24 md:size-28">
             <a
               data-btn
+              data-track={`contact_${l.label.toLowerCase()}`}
               href={l.href}
               target={l.href.startsWith("http") ? "_blank" : undefined}
               rel="noopener noreferrer"
@@ -30,14 +32,18 @@ export default function Contact() {
             >
               {l.label}
             </a>
+            <LiveCount id={`contact_${l.label.toLowerCase()}`} />
           </li>
         ))}
       </ul>
+
+      <LiveStrip />
 
       <footer className="absolute inset-x-0 bottom-6 flex justify-between gap-4 px-6 font-mono text-[11px] uppercase tracking-wider text-mist md:px-12 lg:px-20">
         <span>
           © 2026 Carlos Eduardo{" "}
           <a
+            data-track="footer_build"
             href={build.href}
             target="_blank"
             rel="noopener noreferrer"

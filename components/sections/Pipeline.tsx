@@ -287,7 +287,7 @@ export default function Pipeline() {
       <p data-pipe-reveal="meta" className="mt-4 h-9 overflow-hidden font-mono text-[11px] leading-[18px] text-mist md:mt-8 md:h-5 md:truncate md:text-xs">
         {snap ? (
           <>
-            <a href={snap.run.url} target="_blank" rel="noopener noreferrer" className="text-signal hover:text-signal-hot">
+            <a data-track="pipeline_run" href={snap.run.url} target="_blank" rel="noopener noreferrer" className="text-signal hover:text-signal-hot">
               run #{snap.run.number}
               {snap.run.attempt > 1 ? ` (attempt ${snap.run.attempt})` : ""}
             </a>
@@ -307,7 +307,7 @@ export default function Pipeline() {
             {timeAgo(snap.run.startedAt, now)}
           </>
         ) : (
-          <a href={`${REPO_URL}/actions/workflows/pipeline.yml`} target="_blank" rel="noopener noreferrer" className="hover:text-signal-hot">
+          <a data-track="pipeline_workflow" href={`${REPO_URL}/actions/workflows/pipeline.yml`} target="_blank" rel="noopener noreferrer" className="hover:text-signal-hot">
             github actions · pipeline.yml · main
           </a>
         )}

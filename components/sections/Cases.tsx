@@ -30,7 +30,7 @@ export default function Cases() {
       {cases.map((c, i) => (
         <Fragment key={c.title}>
           <div data-anchor={`case-${i + 1}`} className={BOX[i]} />
-          <article data-case={i + 1} className={`${BOX[i]} flex flex-col p-6 md:p-10 lg:p-12`}>
+          <article data-case={i + 1} data-track-view={`case_${i + 1}`} className={`${BOX[i]} flex flex-col p-6 md:p-10 lg:p-12`}>
             <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-signal md:text-xs">
               case_0{i + 1}.log <span className="text-mist">· status:</span> <span className="text-neon">shipped</span>
             </p>
