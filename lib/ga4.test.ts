@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breakdownBody, parsePropertyId, parseServiceAccount, toCounts } from "./ga4";
+import { breakdownBody, describeKey, parsePropertyId, parseServiceAccount, toCounts } from "./ga4";
 
 const KEY = { type: "service_account", client_email: "ga@proj.iam.gserviceaccount.com", private_key: "-----BEGIN PRIVATE KEY-----\nAAA\n-----END PRIVATE KEY-----\n" };
 
@@ -15,6 +15,25 @@ describe("parseServiceAccount", () => {
   it("turns literal \\n in the private key into newlines", () => {
     const raw = JSON.stringify({ ...KEY, private_key: KEY.private_key.replace(/\n/g, "\\n") });
     expect(parseServiceAccount(raw)?.private_key).toBe(KEY.private_key);
+  });
+
+  it("reads a key wrapped in quotes", () => {
+    expect(parseServiceAccount(`'${JSON.stringify(KEY)}'`)?.client_email).toBe(KEY.client_email);
+  });
+
+  it("reads a double-encoded key", () => {
+    expect(parseServiceAccount(JSON.stringify(JSON.stringify(KEY)))?.client_email).toBe(KEY.client_email);
+  });
+
+  it("reads a key whose private_key has real line breaks (invalid JSON)", () => {
+    const raw = `{\n  "type": "service_account",\n  "client_email": "${KEY.client_email}",\n  "private_key": "${KEY.private_key}"\n}`;
+    expect(parseServiceAccount(raw)).toEqual({ client_email: KEY.client_email, private_key: KEY.private_key });
+  });
+
+  it("describes a bad key by shape only", () => {
+    expect(describeKey("-----BEGIN PRIVATE KEY-----\nsecret")).toBe("34 chars, starts with '-', client_email: no, private_key: no");
+    expect(describeKey('{"private_key":"x"}')).toContain("starts with '{', client_email: no, private_key: yes");
+    expect(describeKey("secret-value")).not.toContain("secret");
   });
 
   it("rejects empty values and JSON that isn't a service account", () => {
