@@ -16,7 +16,18 @@ export const registerTour = (t: Tour | null) => {
 };
 /** Where the page rests now; null while it is moving between stops. */
 export const currentStop = () => tour?.stop() ?? null;
-export const advanceTour = () => tour?.advance();
+export const advanceTour = () => {
+  movedAt = Math.min(movedAt, performance.now());
+  tour?.advance();
+};
+
+let movedAt = Infinity;
+/**
+ * Whether something was painted while the page was still loading, and not
+ * because the tour scrolled to it. Browsers stop reporting the Largest
+ * Contentful Paint when a visitor scrolls, but not when a script does.
+ */
+export const paintedOnLoad = (startTime: number) => startTime < movedAt;
 
 /** The countdown on screen before the page moves. */
 export const COUNTDOWN_MS = 6000;

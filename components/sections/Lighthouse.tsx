@@ -6,6 +6,7 @@ import Decode from "@/components/Decode";
 import { useContent } from "@/components/Content";
 import Hint from "@/components/Hint";
 import { type Content, LOCALES, type Lang, baseline, fmt } from "@/lib/content";
+import { paintedOnLoad } from "@/lib/tour";
 import { CATEGORIES, type LighthouseResponse, type Strategy } from "@/lib/lighthouse";
 
 type Vitals = Partial<Record<"LCP" | "CLS" | "INP", Metric>>;
@@ -64,7 +65,7 @@ function useVitals() {
       import("web-vitals").then(({ onLCP, onCLS, onINP }) => {
         if (cancelled) return;
         const set = (m: Metric) => setVitals((v) => ({ ...v, [m.name]: m }));
-        onLCP(set, { reportAllChanges: true });
+        onLCP((m) => paintedOnLoad(m.value) && set(m), { reportAllChanges: true });
         onCLS(set, { reportAllChanges: true });
         onINP(set, { reportAllChanges: true });
         setReady(true);
@@ -177,7 +178,7 @@ export default function Lighthouse() {
   const live = report?.ok ? report : null;
   const scores = live ? live.scores : baseline[strategy];
   const source = live
-    ? `PageSpeed Insights · lighthouse ${live.lighthouseVersion} · ${formatDate(live.fetchTime, lang)}`
+    ? `PageSpeed Insights · ${formatDate(live.fetchTime, lang)}`
     : `${lighthouse.baselineSource} · ${baseline.date}`;
 
   const num = (v: number, digits: number) => v.toLocaleString(LOCALES[lang as Lang], { minimumFractionDigits: digits, maximumFractionDigits: digits });
@@ -231,7 +232,11 @@ export default function Lighthouse() {
                 </button>
               ))}
             </div>
-            <p className="normal-case tracking-normal text-mist">{source}</p>
+            {/* Always one line: this text changes when Google's report arrives, and the thread's
+                rings were already drawn around the gauges below. */}
+            <p title={live ? `Lighthouse ${live.lighthouseVersion}` : undefined} className="min-w-0 basis-full truncate normal-case tracking-normal text-mist xl:flex-1 xl:basis-0">
+              {source}
+            </p>
           </div>
 
           <ul className="mt-5 grid max-w-[600px] grid-cols-4 gap-3 md:mt-8 md:gap-7">

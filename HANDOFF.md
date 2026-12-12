@@ -41,7 +41,7 @@ Estou continuando melhorias no meu portfólio (Next 16 + React 19 + Tailwind v4 
 
 ## Pendências
 - Zoom de 200% (ou janela com cerca de 360 px de altura) corta conteúdo das seções fixas, que têm `h-svh` e `overflow-hidden`.
-- Configurar no host: `NEXT_PUBLIC_SITE_URL`, `PSI_API_KEY` e `GH_PIPELINE_TOKEN` (ver `.env.example`).
+- Configurar no host: `NEXT_PUBLIC_SITE_URL` e `GH_PIPELINE_TOKEN` (ver `.env.example`).
 - CLS em touch (pins `fixed`) ainda pode subir quando um pin engata no meio de um scroll rápido; não afeta o Lighthouse de laboratório.
 
 ## Auditoria

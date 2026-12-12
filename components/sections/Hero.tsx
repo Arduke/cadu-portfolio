@@ -5,6 +5,7 @@ import { useContent } from "@/components/Content";
 import Hint from "@/components/Hint";
 import { AdPitch } from "@/components/adlab/Teaser";
 import { fmt } from "@/lib/content";
+import { paintedOnLoad } from "@/lib/tour";
 
 /** Reads this visit's real Largest Contentful Paint and prints it. */
 function useLcp(lang: string, seconds: string) {
@@ -14,7 +15,7 @@ function useLcp(lang: string, seconds: string) {
     let po: PerformanceObserver | undefined;
     try {
       po = new PerformanceObserver((list) => {
-        const entries = list.getEntries();
+        const entries = list.getEntries().filter((e) => paintedOnLoad(e.startTime));
         const last = entries[entries.length - 1];
         if (last && ref.current) ref.current.textContent = fmt(seconds, { s: (last.startTime / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
       });
