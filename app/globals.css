@@ -306,15 +306,26 @@ html.lenis body {
   100% { opacity: 0; transform: translateY(-6px); }
 }
 
-/* "Email copied" (components/contact/EmailNotice.tsx): rises in with one glitch. */
-.email-notice {
-  animation: email-notice 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+/* "Email copied" (components/contact/EmailNotice.tsx) and the ad lab rise in with one glitch. */
+.email-notice,
+.ad-lab {
+  animation: glitch-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
-@keyframes email-notice {
+@keyframes glitch-in {
   0% { opacity: 0; transform: translate(-14px, 24px); }
   45% { opacity: 1; transform: translate(6px, 0); }
   70% { transform: translate(-3px, 0); }
   100% { transform: none; }
+}
+
+/* Ad lab bars: each grows from the left, timed like its step (or bid). */
+.lab-bar {
+  transform-origin: left;
+  animation: lab-bar linear both;
+}
+@keyframes lab-bar {
+  from { transform: scaleX(0); }
+  to { transform: none; }
 }
 
 /* Hidden terminal (~): drops in from the top, Quake-style. */
@@ -375,7 +386,7 @@ html.lenis body {
 }
 
 /* "Pause animations" in the header (lib/motion.ts): stop everything that loops by itself. */
-[data-motion="off"] :is(.glitch, .grid-floor > div, [class*="animate-"]),
+[data-motion="off"] :is(.glitch, .grid-floor > div, .lab-bar, [class*="animate-"]),
 [data-motion="off"] .glitch::before,
 [data-motion="off"] .glitch::after {
   animation: none !important;
@@ -390,6 +401,8 @@ html.lenis body {
   .grid-floor > div,
   .term-drop,
   .email-notice,
+  .ad-lab,
+  .lab-bar,
   .pipe-pop {
     animation: none;
   }

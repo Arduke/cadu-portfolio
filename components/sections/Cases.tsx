@@ -1,5 +1,6 @@
 import { Fragment } from "react";
 import { useContent } from "@/components/Content";
+import { openAdLab } from "@/lib/ad-lab";
 import { fmt } from "@/lib/content";
 import Decode from "@/components/Decode";
 
@@ -32,13 +33,13 @@ export default function Cases() {
 
       {cases.map((c, i) => (
         <Fragment key={c.title}>
-          <div data-anchor={`case-${i + 1}`} className={BOX[i]} />
+          <div data-anchor={`case-${i + 1}`} className={`${BOX[i]} pointer-events-none`} />
           <article data-case={i + 1} data-track-view={`case_${i + 1}`} className={`${BOX[i]} flex flex-col p-6 md:p-10 lg:p-12`}>
             <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-signal md:text-xs">
               case_0{i + 1}.log <span className="text-mist">· {t.status}</span> <span className="text-neon">{t.shipped}</span>
             </p>
             <h3 className="type-heading max-w-[20ch] text-[clamp(1.5rem,3vw,2.75rem)]">{c.title}</h3>
-            <p className="mt-4 max-w-[60ch] text-sm leading-relaxed text-paper/80 md:mt-5 md:text-base">{c.summary}</p>
+            <p className="mt-4 max-w-[60ch] text-sm leading-relaxed text-paper/80 short:mt-3 short:leading-snug md:mt-5 md:text-base">{c.summary}</p>
             <ul className="mt-5 space-y-2 text-[13px] leading-snug text-mist md:mt-7 md:text-[15px]">
               {c.points.map((p) => (
                 <li key={p} className="flex gap-3">
@@ -47,14 +48,28 @@ export default function Cases() {
                 </li>
               ))}
             </ul>
-            <ul className="mt-auto flex flex-wrap gap-x-5 gap-y-1 pt-5 font-mono text-[11px] text-signal-hot/90 md:text-xs">
-              {c.stack.map((s) => (
-                <li key={s}>
-                  <span aria-hidden="true" className="text-mist">#</span>
-                  {s}
-                </li>
-              ))}
-            </ul>
+            <div className="mt-auto flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pt-5 short:pt-3">
+              {/* On small phones case 1 needs this room for its button. */}
+              <ul className={`flex flex-wrap gap-x-5 gap-y-1 font-mono text-[11px] text-signal-hot/90 md:text-xs ${i === 0 ? "max-md:[@media(max-height:740px)]:hidden" : ""}`}>
+                {c.stack.map((s) => (
+                  <li key={s}>
+                    <span aria-hidden="true" className="text-mist">#</span>
+                    {s}
+                  </li>
+                ))}
+              </ul>
+              {i === 0 && (
+                <button
+                  type="button"
+                  data-track="adlab_open"
+                  aria-haspopup="dialog"
+                  onClick={openAdLab}
+                  className="glitch-hover chamfer shrink-0 border border-neon lg:absolute lg:right-8 lg:top-7 bg-neon/15 px-4 py-2.5 font-mono text-xs uppercase tracking-wider text-neon-hot transition-colors hover:bg-neon/30"
+                >
+                  {t.lab}
+                </button>
+              )}
+            </div>
           </article>
         </Fragment>
       ))}

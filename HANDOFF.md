@@ -18,6 +18,7 @@ Estou continuando melhorias no meu portfólio (Next 16 + React 19 + Tailwind v4 
 - **Menu no topo** com a seção atual, botão de pausar animações e links `#secao` (`components/Header.tsx`, `lib/nav.ts`, `lib/motion.ts`).
 - **Botões "?"** com explicação simples ao lado dos números (`components/Hint.tsx`).
 - **Botão Email** copia o endereço, mostra o aviso "Email copiado" e oferece Gmail ou app de email (`components/contact/EmailNotice.tsx`). O endereço só é montado no clique (`lib/contact.ts`).
+- **Laboratório de anúncio** no case 01 (`components/adlab/`, `lib/ad-lab.ts`): anúncio de teste do Google com medição real e leilão simulado, sempre rotulado como simulado. Só carrega no clique, e cada execução roda em um iframe próprio (`public/ad-lab.html`).
 
 ## Decisões que NÃO podem ser desfeitas
 1. Setup do ScrollTrigger roda em `requestIdleCallback` depois de `document.fonts.ready`, ou na hora no primeiro wheel/touch/keydown/scroll (`init()` em `Experience.tsx`). O pulso do hero é desenhado antes.
@@ -32,6 +33,7 @@ Estou continuando melhorias no meu portfólio (Next 16 + React 19 + Tailwind v4 
 10. Os reveals usam `opacity`, nunca `autoAlpha`/`visibility`: com `visibility: hidden` o leitor de tela e o Tab perdiam quase toda a página (3 de 17 controles alcançáveis), e o Lighthouse não percebe isso.
 11. Foco de teclado em uma seção fora do descanso leva a página até ela (`onFocusIn` em `Experience.tsx`).
 12. Seções `flex` precisam de `w-full`: o ScrollTrigger copia o `display` para o spacer e a seção encolhia ao redimensionar.
+13. Os cards dos cases se sobrepõem: o invisível fica com `pointer-events: none` (timeline em `Experience.tsx`) e as âncoras também, senão o botão do case 1 não recebe o clique.
 
 ## Pendências
 - Zoom de 200% (ou janela com cerca de 360 px de altura) corta conteúdo das seções fixas, que têm `h-svh` e `overflow-hidden`.

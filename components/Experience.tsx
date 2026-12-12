@@ -262,6 +262,9 @@ export default function Experience() {
       morph(S.frame1, ck, k.s, "power2.out");
       tl.fromTo(q("[data-case='1']"), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: (k.s - ck) * 0.5 }, k.s - (k.s - ck) * 0.45);
       tl.fromTo(q("[data-case='2']"), { opacity: 0, xPercent: 6 }, { opacity: 1, xPercent: 0, duration: k.L * 0.22 }, at(k, 0.55));
+      // The cards overlap, and an invisible one would still take the other's clicks.
+      tl.fromTo(q("[data-case='2']"), { pointerEvents: "none" }, { pointerEvents: "auto", duration: 0.001 }, at(k, 0.55));
+      tl.fromTo(q("[data-case='1']"), { pointerEvents: "auto" }, { pointerEvents: "none", duration: 0.001 }, at(k, 0.5));
       tl.fromTo(q("[data-case-count='2']"), { opacity: 0 }, { opacity: 1, duration: k.L * 0.08 }, at(k, 0.5));
       tl.to(q("[data-case='1']"), { opacity: 0, xPercent: -6, duration: k.L * 0.2 }, at(k, 0.32));
       tl.fromTo(q("[data-case-count='1']"), { opacity: 1 }, { opacity: 0, duration: k.L * 0.08 }, at(k, 0.45));
@@ -449,9 +452,10 @@ export default function Experience() {
       requestAnimationFrame(() => {
         if (cancelled) return;
         start();
-        const last = RESTS[k][RESTS[k].length - 1];
+        // The last rest shows the whole section, except in Cases: its only control is in case 1, the first rest.
+        const rest = RESTS[k][k === "cases" ? 0 : RESTS[k].length - 1];
         const t = (window.scrollY - pins[k].start) / (pins[k].end - pins[k].start);
-        if (t < last[0] || t > last[1]) goTo(k);
+        if (t < rest[0] || t > rest[1]) goTo(k);
       });
     };
     root.addEventListener("focusin", onFocusIn);
