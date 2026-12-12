@@ -42,7 +42,7 @@ Also: CodeQL security scanning ([`codeql.yml`](.github/workflows/codeql.yml)), a
 
 - All copy lives in `lib/content/en.ts` and `lib/content/pt.ts`.
 - Copy `.env.example` to `.env.local` (or set them on the host):
-  - `NEXT_PUBLIC_SITE_URL`: the public origin. Used for canonical, Open Graph, `robots.txt`, `sitemap.xml`, and as the page PageSpeed Insights audits. On Vercel the production domain is picked up automatically.
+  - `NEXT_PUBLIC_SITE_URL`: the public origin. Used for canonical, Open Graph, `robots.txt`, `sitemap.xml`, and as the page PageSpeed Insights audits. If unset, a production build uses the address in `lib/site.ts`.
   - `PSI_API_KEY`: server-only PageSpeed Insights API key for `/api/lighthouse`. Without it (or on localhost) the Lighthouse section shows the baseline from `lib/content/index.ts`.
 
 ## Extras

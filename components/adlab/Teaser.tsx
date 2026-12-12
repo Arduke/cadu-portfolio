@@ -56,7 +56,7 @@ export function AdSlot({ className }: { className: string }) {
   );
 }
 
-/** The same invitation in one line, for phones and the hero. */
+/** The same invitation in one line, for phones. */
 export function AdPitch({ className, track }: { className: string; track: string }) {
   const { teaser: t } = useContent().adLab;
   return (

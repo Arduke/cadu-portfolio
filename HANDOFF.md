@@ -18,7 +18,7 @@ Estou continuando melhorias no meu portfólio (Next 16 + React 19 + Tailwind v4 
 - **Menu no topo** com a seção atual, botão de pausar animações e links `#secao` (`components/Header.tsx`, `lib/nav.ts`, `lib/motion.ts`).
 - **Botões "?"** com explicação simples ao lado dos números (`components/Hint.tsx`).
 - **Botão Email** copia o endereço, mostra o aviso "Email copiado" e oferece Gmail ou app de email (`components/contact/EmailNotice.tsx`). O endereço só é montado no clique (`lib/contact.ts`).
-- **Laboratório de anúncio**, aberto pela capa e pelo "espaço vago" ao lado do case 01 (`components/adlab/`, `lib/ad-lab.ts`): anúncio de teste do Google com medição real e leilão simulado, sempre rotulado como simulado. Só carrega no clique, e cada execução roda em um iframe próprio (`public/ad-lab.html`).
+- **Laboratório de anúncio**, aberto pelo "espaço vago" ao lado do case 01 (no celular, um botão abaixo do case) (`components/adlab/`, `lib/ad-lab.ts`): anúncio de teste do Google com medição real e leilão simulado, sempre rotulado como simulado. Só carrega no clique, e cada execução roda em um iframe próprio (`public/ad-lab.html`).
 - **Avanço automático** (`components/tour/`, `lib/tour.ts`): sem interação pelo tempo de leitura da seção (14 a 45 s), aparece uma contagem de 6 s e a página desliza para a próxima parada. Rolar, clicar, digitar ou mexer o mouse recomeça a espera; "ficar aqui", Tab, o botão de pausar animações e reduced motion desligam.
 
 ## Decisões que NÃO podem ser desfeitas
@@ -41,7 +41,8 @@ Estou continuando melhorias no meu portfólio (Next 16 + React 19 + Tailwind v4 
 
 ## Pendências
 - Zoom de 200% (ou janela com cerca de 360 px de altura) corta conteúdo das seções fixas, que têm `h-svh` e `overflow-hidden`.
-- Configurar no host: `NEXT_PUBLIC_SITE_URL`, `PSI_API_KEY` e `GH_PIPELINE_TOKEN` (ver `.env.example`).
+- Com domínio próprio, trocar `PRODUCTION_URL` em `lib/site.ts`: o build roda no GitHub Actions, sem as variáveis da Vercel, e o canonical já foi publicado como localhost por isso.
+- Configurar no host: `PSI_API_KEY` e `GH_PIPELINE_TOKEN` (ver `.env.example`).
 - CLS em touch (pins `fixed`) ainda pode subir quando um pin engata no meio de um scroll rápido; não afeta o Lighthouse de laboratório.
 
 ## Auditoria

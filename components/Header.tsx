@@ -114,7 +114,7 @@ export default function Header() {
           type="button"
           data-track="header_terminal"
           onClick={openTerminal}
-          aria-label={ui.openTerminal}
+          aria-label={`// CADU_ ${ui.openTerminal}`}
           className="py-2 font-mono text-[13px] tracking-wider text-signal hover:text-signal-hot"
         >
           {"// CADU"}<span className="text-neon motion-safe:animate-pulse">_</span>

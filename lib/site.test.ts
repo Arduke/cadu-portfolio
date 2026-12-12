@@ -20,6 +20,12 @@ describe("siteUrl", () => {
     expect(siteUrl).toBe("https://cadu.vercel.app");
   });
 
+  it("never puts localhost in a production build", async () => {
+    const { siteUrl, isPublicSite } = await load({ NEXT_PUBLIC_SITE_URL: "", VERCEL_PROJECT_PRODUCTION_URL: "", NODE_ENV: "production" });
+    expect(siteUrl).toBe("https://cadu-portfolio.vercel.app");
+    expect(isPublicSite).toBe(true);
+  });
+
   it("treats localhost as not public", async () => {
     const { siteUrl, isPublicSite } = await load({ NEXT_PUBLIC_SITE_URL: "", VERCEL_PROJECT_PRODUCTION_URL: "" });
     expect(siteUrl).toBe("http://localhost:3000");

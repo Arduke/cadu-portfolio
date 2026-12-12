@@ -9,7 +9,11 @@ type Row = { id: number; time: string; event: string; flow: string; detail: stri
 const MAX_ROWS = 6;
 const FLASH_MS = 3000;
 const DEPTHS = [25, 50, 75, 90, 100];
-const INTERACTIVE = "a,button,input,select,textarea,summary,[role='button'],[tabindex]";
+// Not tabindex="-1": that is <main> (the skip link's target), and outlining the
+// whole page instead of the text that was tapped shows nothing on screen.
+const INTERACTIVE = "a,button,input,select,textarea,summary,[role='button'],[tabindex]:not([tabindex='-1'])";
+const TAP_MS = 600;
+const TAP_SLOP = 10;
 
 /** Text a person would read: skips decorative aria-hidden bits like "03". */
 function visibleText(el: Element): string {
@@ -33,16 +37,19 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
   const [open, setOpen] = useState(wide);
   const layerRef = useRef<HTMLDivElement>(null);
   const touched = useRef(false);
+  // Outlives the effect: if it runs again (Strict Mode does that in dev) the rows
+  // are still there, and counting from 1 again would repeat their keys.
+  const seq = useRef(0);
 
   useEffect(() => {
     const layer = layerRef.current;
     if (!layer) return;
 
-    let seq = 0;
     const log = (e: DataLayerEvent, detail: string) => {
       const time = clock();
-      pushDataLayer({ ...e, timestamp: time, "gtm.uniqueEventId": ++seq });
-      const row: Row = { id: seq, time, event: e.event, flow: e.flow ?? "global", detail };
+      const id = ++seq.current;
+      pushDataLayer({ ...e, timestamp: time, "gtm.uniqueEventId": id });
+      const row: Row = { id, time, event: e.event, flow: e.flow ?? "global", detail };
       setRows((r) => [row, ...r].slice(0, MAX_ROWS));
       return time;
     };
@@ -100,12 +107,27 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
     };
 
     // A mouse click also focuses buttons and links; report that once, as a click.
-    let lastPointer = { el: null as Element | null, t: 0 };
+    let lastPointer = { el: null as Element | null, t: 0, x: 0, y: 0 };
     const onPointerDown = (e: PointerEvent) => {
-      lastPointer = { el: e.target as Element, t: performance.now() };
+      lastPointer = { el: e.target as Element, t: performance.now(), x: e.clientX, y: e.clientY };
+    };
+    // iOS Safari only sends "click" for links, buttons and the like, so a tap on
+    // plain text would record nothing. Read taps from the pointer instead, and
+    // skip the click that follows where there is one. (A scroll ends in
+    // pointercancel, or moves too far to be a tap.)
+    let lastTap = -Infinity;
+    const onPointerUp = (e: PointerEvent) => {
+      if (e.pointerType !== "touch" || !e.isPrimary || !(e.target instanceof Element)) return;
+      const now = performance.now();
+      const held = now - lastPointer.t;
+      lastPointer.t = now; // the browser moves focus after the finger lifts
+      if (held > TAP_MS || Math.hypot(e.clientX - lastPointer.x, e.clientY - lastPointer.y) > TAP_SLOP) return;
+      lastTap = now;
+      fire("click", e.target, e.clientX, e.clientY);
     };
     const onClick = (e: MouseEvent) => {
       if (!(e.target instanceof Element)) return;
+      if (e.detail !== 0 && performance.now() - lastTap < TAP_MS) return;
       // Keyboard "clicks" report 0,0: use the element's centre instead.
       if (e.detail === 0) {
         const r = e.target.getBoundingClientRect();
@@ -121,6 +143,7 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
     };
 
     document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("pointerup", onPointerUp, true);
     document.addEventListener("click", onClick, true);
     document.addEventListener("focusin", onFocus, true);
 
@@ -179,6 +202,7 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
       cancelAnimationFrame(raf);
       window.removeEventListener("scroll", onScroll);
       document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("pointerup", onPointerUp, true);
       document.removeEventListener("click", onClick, true);
       document.removeEventListener("focusin", onFocus, true);
       pushDataLayer({ event: "tracking_session_end", timestamp: clock() });
