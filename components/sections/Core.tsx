@@ -58,24 +58,24 @@ export default function Core() {
       className="relative z-10 flex h-svh w-full flex-col overflow-hidden px-6 pt-[8svh] pb-[max(3.5rem,6svh)] short:pb-12 md:block md:px-12 md:pt-[10svh] md:pb-0 lg:px-20"
     >
       <p className="eyebrow mb-3 md:mb-4">{`// 02 — ${core.eyebrow}`}</p>
-      <h2 className="type-heading max-w-[17ch] text-[clamp(2rem,5vw,4.5rem)] short:text-[1.75rem]">
+      <h2 className="type-heading max-w-[17ch] text-[clamp(2rem,5vw,4.5rem)] short:text-[1.75rem] low:text-[min(5vw,7.5svh)]">
         <Decode text={core.title} />
       </h2>
 
       {/* On phones the graph takes the height left under the topics, with room
           above for the FPS reading and below for its axis label, so neither
           lands on the topics or off the bottom of a short screen. */}
-      <div className="mt-5 flex min-h-0 flex-1 flex-col gap-14 short:mt-3 short:gap-12 md:mt-12 md:grid md:grid-cols-[1.1fr_1fr] md:gap-16">
-        <ul className="grid grid-cols-2 gap-x-5 gap-y-4 short:gap-y-2.5 md:gap-x-10 md:gap-y-10">
+      <div className="mt-5 flex min-h-0 flex-1 flex-col gap-14 short:mt-3 short:gap-12 md:mt-12 md:grid md:grid-cols-[1.1fr_1fr] md:gap-16 low:mt-[5svh] max-lg:low:grid-cols-[1.4fr_1fr] max-lg:low:gap-10">
+        <ul className="grid grid-cols-2 gap-x-5 gap-y-4 short:gap-y-2.5 md:gap-x-10 md:gap-y-10 low:gap-y-4 max-lg:low:gap-x-6">
           {core.topics.map((t, i) => (
             <li key={t.title} data-topic data-track-trigger={t.id === "data" ? "" : undefined}>
-              <h3 className="text-sm font-medium short:text-[13px] md:text-xl">
+              <h3 className="text-sm font-medium short:text-[13px] md:text-xl low:text-base low:leading-tight">
                 <span aria-hidden="true" className="mr-2 font-mono text-[0.7em] text-neon">
                   0{i + 1}
                 </span>
                 {t.title}
               </h3>
-              <ul className="mt-1.5 space-y-0.5 text-[12.5px] leading-snug text-mist short:mt-1 short:space-y-0 short:text-[11.5px] md:mt-3 md:space-y-1 md:text-[15px]">
+              <ul className="mt-1.5 space-y-0.5 text-[12.5px] leading-snug text-mist short:mt-1 short:space-y-0 short:text-[11.5px] md:mt-3 md:space-y-1 md:text-[15px] low:mt-1.5 low:space-y-0.5 low:text-[13px]">
                 {t.items.map((i) => (
                   <li key={i}>{i}</li>
                 ))}
@@ -110,7 +110,7 @@ export default function Core() {
           {/* Graph labels: frame budget and a live FPS reading. */}
           <div data-core-graph-labels className="absolute inset-0 text-mist">
             <p className="absolute right-0 top-[-2.6em] text-right md:top-[-3.2em]">
-              <span ref={valueRef} className="font-mono text-3xl text-signal-hot short:text-2xl md:text-5xl">
+              <span ref={valueRef} className="font-mono text-3xl text-signal-hot short:text-2xl md:text-5xl low:text-4xl">
                 60
               </span>
               <span className="ml-1.5 text-sm md:text-base">{core.fps}</span>

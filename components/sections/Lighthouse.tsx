@@ -203,18 +203,18 @@ export default function Lighthouse() {
     <section
       ref={sectionRef}
       data-section="lighthouse"
-      className="relative z-10 h-svh overflow-hidden px-6 pt-[8svh] md:px-12 md:pt-[10svh] lg:px-20"
+      className="relative z-10 h-svh overflow-hidden px-6 pt-[8svh] md:px-12 md:pt-[10svh] low:pt-[max(8svh,3.5rem)] lg:px-20"
     >
       <div data-lh-reveal="head">
         <p className="eyebrow mb-3 md:mb-4">{`// 04 — ${lighthouse.eyebrow}`}</p>
-        <h2 className="type-heading max-w-[16ch] text-[clamp(2rem,5vw,4.5rem)]">
+        <h2 className="type-heading max-w-[16ch] text-[clamp(2rem,5vw,4.5rem)] low:max-w-none low:text-[min(5vw,7.5svh)]">
           <Decode text={lighthouse.title} />
           <Hint id="lighthouse" text={lighthouse.hint} side="bottom" />
         </h2>
-        <p className="mt-4 hidden max-w-[58ch] text-base leading-relaxed text-mist md:block">{lighthouse.body}</p>
+        <p className="mt-4 hidden max-w-[58ch] text-base leading-relaxed text-mist md:block low:mt-3 low:max-w-[90ch] low:text-sm low:leading-snug">{lighthouse.body}</p>
       </div>
 
-      <div className="mt-5 grid gap-6 md:mt-10 md:grid-cols-[1.15fr_1fr] md:gap-14">
+      <div className="mt-5 grid gap-6 short:mt-3 short:gap-5 md:mt-10 md:grid-cols-[1.15fr_1fr] md:gap-14 low:mt-6 max-lg:low:gap-10">
         <div>
           <div data-lh-reveal="meta" className="flex flex-wrap items-center gap-x-4 gap-y-2 font-mono text-[11px] uppercase tracking-wider md:text-xs">
             <div role="group" aria-label={lighthouse.device} className="chamfer flex border border-line">
@@ -265,8 +265,8 @@ export default function Lighthouse() {
                     </div>
                   </div>
                   <p className="mt-2 font-mono text-[10px] uppercase tracking-wider text-mist md:mt-3 md:text-xs" aria-hidden="true">
-                    <span className="md:hidden">{name.short}</span>
-                    <span className="hidden md:inline">{name.label}</span>
+                    <span className="lg:hidden">{name.short}</span>
+                    <span className="hidden lg:inline">{name.label}</span>
                   </p>
                 </li>
               );
@@ -274,7 +274,7 @@ export default function Lighthouse() {
           </ul>
         </div>
 
-        <div data-lh-reveal="side" className="flex min-w-0 flex-col gap-4 md:gap-6">
+        <div data-lh-reveal="side" className="flex min-w-0 flex-col gap-4 md:gap-6 low:gap-4">
           <div>
             <div className="font-mono text-[11px] uppercase tracking-wider text-signal md:text-xs">
               {lighthouse.visit}
@@ -306,7 +306,7 @@ export default function Lighthouse() {
               aria-live="polite"
               aria-label={lighthouse.logLabel}
               data-lenis-prevent
-              className="chamfer mt-3 flex h-[6.5rem] flex-col justify-end overflow-hidden border border-line bg-panel/80 px-3 py-2 font-mono text-[10.5px] leading-relaxed md:h-[min(11rem,19svh)] md:text-xs"
+              className="chamfer mt-3 flex h-[min(6.5rem,12.5svh)] flex-col justify-end overflow-hidden border border-line bg-panel/80 px-3 py-2 font-mono text-[10.5px] leading-relaxed md:h-[min(11rem,19svh)] md:text-xs"
             >
               {lines.map((l) => (
                 <p

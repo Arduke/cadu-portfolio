@@ -92,7 +92,6 @@ const en = {
     count: "Case {n} of {total}",
     status: "status:",
     shipped: "shipped",
-    lab: "▶ run a live ad",
   },
   cases: [
     {
@@ -120,14 +119,23 @@ const en = {
   ],
   /** components/adlab. */
   adLab: {
-    title: "Ad lab",
+    teaser: {
+      slot: "vacant ad slot",
+      title: "Your attention is for sale.",
+      body: "5 companies fight over you in under 1 second. How much are you worth?",
+      price: "0.00",
+      cta: "▶ see my price",
+      fine: "simulated auction, real ad",
+    },
+    title: "What is your attention worth?",
     intro:
-      "A real ad is loading right now, and every step is being timed in your browser. This is what I tune so ads pay the bills without slowing the page.",
+      "When a page opens, companies compete for you in a lightning auction. Here the contest is simulated, but the ad is real and every step is timed in your browser. Keeping all of it fast is my job.",
     real: "real",
     simulated: "simulated",
     adLabel: "Google test ad",
     loading: "Asking Google for an ad…",
     errors: {
+      offline: "The connection dropped before the ad could start. Check your internet and run it again.",
       blocked: "Google's script was stopped, probably by an ad blocker or your network. Turn it off for this page and run it again.",
       empty: "Google answered, but had no ad to show this time. Run it again.",
       timeout: "Google took more than 10 s to answer, so the page gave up waiting.",
@@ -156,13 +164,21 @@ const en = {
     late: "{price} · late",
     auctionNote: "Price per thousand views. The pink line is the time limit ({limit}): bids after it don't count.",
     summary: "The ad was up in {total}. The slowest step was “{step}”: {ms}.",
-    winner: "Auction: {name} won with {price}.",
-    noWinner: "Auction: nobody made an offer in time, so the space stays empty.",
+    bidding: "5 companies are fighting over you…",
+    sold: "Sold! Your attention cost {price}.",
+    unsold: "This time your attention was free.",
+    winner: "{name} won with {price} per thousand views.",
+    noWinner: "Nobody made an offer in time, so the space stays empty.",
     missed: "{name} offered more, {price}, but took {ms} and missed the limit.",
     again: "▶ run again",
     note: "The auction uses made-up companies and prices, and does not choose the ad above: real bids happen on the exchanges' servers. The ad is Google's public sample, requested in its mode without ad cookies. “Seen” means half the ad stayed on screen for 1 s.",
   },
   /** Simulated GA4/GTM session that starts when the "Data & analytics" card shows up. */
+  tour: {
+    next: "{name} in {s} s",
+    more: "Moving on in {s} s",
+    stay: "stay here",
+  },
   tracking: {
     toast: "Demo: click anything to see what a site records about you",
     tip: "Your click, as a site records it",

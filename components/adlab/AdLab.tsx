@@ -5,7 +5,7 @@ import { useContent } from "@/components/Content";
 import { type Auction, BID_TIMEOUT, type Bid, type Load, STEPS, runAuction } from "@/lib/ad-lab";
 import { LOCALES, type Lang, fmt } from "@/lib/content";
 import { lenisRef } from "@/lib/lenis";
-import { runAd } from "./run";
+import { type AdError, runAd } from "./run";
 
 /** The auction's axis runs a little past the time limit, so late bids are visible. */
 const AXIS = 1200;
@@ -17,7 +17,7 @@ type Ad = {
   load: Load | null;
   stall: number | null;
   seen: number | null;
-  error: "blocked" | "empty" | "timeout" | null;
+  error: AdError | null;
 };
 const WAITING: Ad = { load: null, stall: null, seen: null, error: null };
 
@@ -28,7 +28,7 @@ function useLab() {
   return {
     t,
     time: (ms: number) => (Math.round(ms) < 1000 ? `${Math.round(ms)} ms` : fmt(hero.seconds, { s: number(ms / 1000, 1) })),
-    money: (cpm: number) => `US$ ${number(cpm, 2)}`,
+    money: (usd: number, digits = 2) => `US$\u00a0${number(usd, digits)}`,
     kb: (bytes: number) => `${number(bytes / 1024, 0)} KB`,
   };
 }
@@ -73,7 +73,7 @@ export default function AdLab({ onClose }: { onClose: () => void }) {
             <h2 id="ad-lab-title" className="type-heading text-2xl md:text-3xl">
               {t.title}
             </h2>
-            <p className="mt-2 max-w-[68ch] text-[14px] leading-snug text-paper/80">{t.intro}</p>
+            <p className="mt-2 max-w-[68ch] text-[14px] lg:max-w-[110ch] leading-snug text-paper/80">{t.intro}</p>
           </div>
           <button type="button" onClick={onClose} className="shrink-0 py-1 font-mono text-[12px] text-neon-hot hover:text-paper">
             {ui.close}
@@ -121,6 +121,7 @@ function Run({ rerun, again }: { rerun: boolean; again: () => void }) {
 
   return (
     <>
+      <Verdict auction={auction} done={elapsed >= AXIS} />
       <div className="mt-5 grid gap-x-8 gap-y-6 md:grid-cols-[300px_minmax(0,1fr)]">
         <div className="min-w-0">
           <Label text={t.adLabel} tag={t.real} real />
@@ -134,7 +135,7 @@ function Run({ rerun, again }: { rerun: boolean; again: () => void }) {
               className="block border-0"
             />
             {!load && (
-              <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-[14px] leading-snug text-paper/90">
+              <p className="absolute inset-0 flex items-center justify-center bg-panel p-6 text-center text-[14px] leading-snug text-paper/90">
                 {error ? t.errors[error] : t.loading}
               </p>
             )}
@@ -162,8 +163,8 @@ function Run({ rerun, again }: { rerun: boolean; again: () => void }) {
       <div className="mt-5 flex flex-col gap-4 border-t border-line pt-4 md:flex-row md:items-end md:justify-between">
         {/* Room for the lines that arrive later, so the dialog doesn't jump. */}
         <div role="status" className="min-h-[9em] max-w-[78ch] space-y-1.5 text-[14px] leading-snug md:min-h-[4.6em]">
-          {load && <p>{fmt(t.summary, { total: time(load.total), step: t.steps[load.slowest], ms: time(load.slowestMs) })}</p>}
           {elapsed >= AXIS && <AuctionSummary auction={auction} />}
+          {load && <p>{fmt(t.summary, { total: time(load.total), step: t.steps[load.slowest], ms: time(load.slowestMs) })}</p>}
         </div>
         <button
           type="button"
@@ -178,6 +179,17 @@ function Run({ rerun, again }: { rerun: boolean; again: () => void }) {
       </div>
       <p className="mt-3 text-[12px] leading-snug text-mist">{t.note}</p>
     </>
+  );
+}
+
+/** The teaser asked what the visitor is worth, so the answer sits on top. Bids are per thousand views. */
+function Verdict({ auction: { winner }, done }: { auction: Auction; done: boolean }) {
+  const { t, money } = useLab();
+  return (
+    <p role="status" className={`mt-3 min-h-[2.4em] text-xl font-medium leading-tight md:min-h-[1.2em] md:text-2xl ${done ? "text-signal-hot" : "text-mist"}`}>
+      {!done ? t.bidding : winner ? fmt(t.sold, { price: money(winner.cpm! / 1000, 4) }) : t.unsold}{" "}
+      <span className="inline-block border border-neon/60 px-1.5 py-px align-middle font-mono text-[11px] font-normal text-neon-hot">{t.simulated}</span>
+    </p>
   );
 }
 

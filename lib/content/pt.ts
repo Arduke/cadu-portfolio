@@ -89,7 +89,6 @@ const pt: Content = {
     count: "Case {n} de {total}",
     status: "status:",
     shipped: "entregue",
-    lab: "▶ rodar um anúncio ao vivo",
   },
   cases: [
     {
@@ -115,14 +114,23 @@ const pt: Content = {
     },
   ],
   adLab: {
-    title: "Laboratório de anúncio",
+    teaser: {
+      slot: "espaço vago",
+      title: "Sua atenção está à venda.",
+      body: "5 empresas brigam por você em menos de 1 segundo. Quanto você vale?",
+      price: "0,00",
+      cta: "▶ ver meu preço",
+      fine: "leilão simulado, anúncio real",
+    },
+    title: "Quanto vale a sua atenção?",
     intro:
-      "Um anúncio de verdade está carregando agora, e cada etapa é cronometrada no seu navegador. É isto que eu ajusto para o anúncio dar dinheiro sem deixar a página lenta.",
+      "Quando uma página abre, empresas disputam você em um leilão relâmpago. Aqui a disputa é simulada, mas o anúncio é de verdade e cada etapa é cronometrada no seu navegador. Manter tudo isso rápido é o meu trabalho.",
     real: "real",
     simulated: "simulado",
     adLabel: "Anúncio de teste do Google",
     loading: "Pedindo um anúncio ao Google…",
     errors: {
+      offline: "A conexão caiu antes de o anúncio começar. Confira sua internet e rode de novo.",
       blocked: "O script do Google foi barrado, provavelmente por um bloqueador de anúncios ou pela sua rede. Desative nesta página e rode de novo.",
       empty: "O Google respondeu, mas não tinha anúncio para mostrar agora. Rode de novo.",
       timeout: "O Google levou mais de 10 s para responder, e a página desistiu de esperar.",
@@ -151,11 +159,19 @@ const pt: Content = {
     late: "{price} · atrasou",
     auctionNote: "Preço por mil exibições. A linha rosa é o tempo limite ({limit}): lance depois dela não vale.",
     summary: "O anúncio apareceu em {total}. A etapa mais lenta foi “{step}”: {ms}.",
-    winner: "Leilão: {name} venceu com {price}.",
-    noWinner: "Leilão: ninguém fez oferta a tempo, então o espaço fica vazio.",
+    bidding: "5 empresas estão brigando por você…",
+    sold: "Vendido! Sua atenção custou {price}.",
+    unsold: "Desta vez, sua atenção saiu de graça.",
+    winner: "{name} venceu com {price} por mil exibições.",
+    noWinner: "Ninguém fez oferta a tempo, então o espaço fica vazio.",
     missed: "{name} ofereceu mais, {price}, mas levou {ms} e perdeu o prazo.",
     again: "▶ rodar de novo",
     note: "O leilão usa empresas e preços inventados e não escolhe o anúncio acima: os lances reais acontecem nos servidores das empresas de anúncio. O anúncio é o exemplo público do Google, pedido no modo sem cookies de publicidade. “Visto” quer dizer metade do anúncio na tela por 1 s.",
+  },
+  tour: {
+    next: "{name} em {s} s",
+    more: "Continua em {s} s",
+    stay: "ficar aqui",
   },
   tracking: {
     toast: "Demo: clique em qualquer coisa e veja o que um site registra",

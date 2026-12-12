@@ -118,7 +118,7 @@ function Node({ status, title, meta, detail, href, wide, children }: {
   return (
     <li
       data-anchor="pipe-node"
-      className={wide ? "h-[68px] w-full shrink-0 lg:h-[212px] lg:w-[min(250px,22vw)]" : "h-[48px] w-full lg:h-[92px] lg:min-w-0 lg:flex-1"}
+      className={wide ? "h-[68px] w-full shrink-0 lg:h-[212px] lg:w-[min(250px,22vw)]" : "h-[48px] w-full max-lg:low:h-[44px] lg:h-[92px] lg:min-w-0 lg:flex-1"}
     >
       <div data-pipe-node className="relative size-full">
         {/* Glow outside the chamfer's clip-path; only its opacity animates. */}
@@ -272,18 +272,18 @@ export default function Pipeline() {
     <section
       ref={sectionRef}
       data-section="pipeline"
-      className="relative z-10 h-svh overflow-hidden px-6 pt-[8svh] md:px-12 md:pt-[10svh] lg:px-20"
+      className="relative z-10 h-svh overflow-hidden px-6 pt-[8svh] md:px-12 md:pt-[10svh] low:pt-[max(8svh,3.5rem)] lg:px-20"
     >
       <div data-pipe-reveal="head">
-        <p className="eyebrow mb-3 md:mb-4">{`// 05 — ${pipeline.eyebrow}`}</p>
-        <h2 className="type-heading max-w-[18ch] text-[clamp(2rem,5vw,4.5rem)]">
+        <p className="eyebrow mb-3 md:mb-4 low:mb-2">{`// 05 — ${pipeline.eyebrow}`}</p>
+        <h2 className="type-heading max-w-[18ch] text-[clamp(2rem,5vw,4.5rem)] low:max-w-none low:text-[min(5vw,7.5svh)]">
           <Decode text={pipeline.title} />
           <Hint id="pipeline" text={pipeline.hint} side="bottom" />
         </h2>
-        <p className="mt-4 hidden max-w-[62ch] text-base leading-relaxed text-mist md:block">{pipeline.body}</p>
+        <p className="mt-4 hidden max-w-[62ch] text-base leading-relaxed text-mist md:block low:mt-3 low:max-w-[90ch] low:text-sm low:leading-snug">{pipeline.body}</p>
       </div>
 
-      <p data-pipe-reveal="meta" className="mt-4 h-9 overflow-hidden font-mono text-[11px] leading-[18px] text-mist md:mt-8 md:h-5 md:truncate md:text-xs">
+      <p data-pipe-reveal="meta" className="mt-4 h-9 overflow-hidden font-mono text-[11px] leading-[18px] text-mist md:mt-8 md:h-5 md:truncate md:text-xs low:mt-4">
         {snap ? (
           <>
             <a data-track="pipeline_run" href={snap.run.url} target="_blank" rel="noopener noreferrer" className="text-signal hover:text-signal-hot">
@@ -313,7 +313,7 @@ export default function Pipeline() {
       </p>
 
       {/* Five boxes; the thread draws the four edges between them. */}
-      <ol aria-label={pipeline.listLabel} className="mt-4 flex flex-col gap-[14px] md:mt-6 lg:mt-16 lg:flex-row lg:items-center lg:gap-[clamp(28px,3.4vw,60px)]">
+      <ol aria-label={pipeline.listLabel} className="mt-4 flex flex-col gap-[14px] md:mt-6 low:mt-2 max-lg:low:gap-2.5 lg:mt-16 lg:low:mt-8 lg:flex-row lg:items-center lg:gap-[clamp(28px,3.4vw,60px)]">
         <Node status={checksStatus} title={S.checks} wide>
           <div className="flex size-full flex-col px-3 py-2 lg:px-4 lg:py-3">
             <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-paper lg:text-xs">
@@ -391,7 +391,7 @@ export default function Pipeline() {
 
       <p
         data-pipe-reveal="log"
-        className={`mt-5 h-5 truncate font-mono text-[11px] md:mt-8 lg:mt-14 md:text-xs ${
+        className={`mt-5 h-5 truncate font-mono text-[11px] md:mt-8 low:mt-3 lg:mt-14 lg:low:mt-8 md:text-xs ${
           line.tone === "ok" ? "text-signal-hot" : line.tone === "err" ? "text-neon" : line.tone === "live" ? "text-paper/90" : "text-mist"
         }`}
       >
