@@ -57,6 +57,11 @@ body::after {
   color: var(--color-ink);
 }
 
+/* Opened at a #section: hidden until the page has landed there (components/RootShell.tsx). */
+html[data-jump] main {
+  visibility: hidden;
+}
+
 /* Lenis */
 html.lenis,
 html.lenis body {

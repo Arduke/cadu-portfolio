@@ -37,6 +37,7 @@ Estou continuando melhorias no meu portfólio (Next 16 + React 19 + Tailwind v4 
 13. Os cards dos cases se sobrepõem: o invisível fica com `pointer-events: none` (timeline em `Experience.tsx`) e as âncoras também, senão o botão do case 1 não recebe o clique.
 14. Janelas largas e baixas (768 px ou mais de largura, até 760 px de altura) usam a variante `low:` do `globals.css`. Ao mexer em uma seção, confira 768x560, 822x561, 1024x600, 1280x640 e 1366x657 em PT e EN: nada pode cortar nem sobrepor.
 15. Pins e descansos são curtos de propósito (`PINS` e `RESTS` em `Experience.tsx`): rolar dentro de um descanso não muda nada na tela, e descansos longos davam a sensação de "marcha leve".
+16. Ao abrir em `#secao` (também na troca de idioma), o `<main>` fica com `visibility: hidden` até a página chegar ao lugar (`data-jump`, em `RootShell.tsx` e `Experience.tsx`). Sem isso a seção é pintada antes dos pins e pula: CLS 1.0. No celular o pulo é intermitente: meça mais de uma vez. É a única exceção à regra 10, e dura uma fração de segundo.
 
 ## Pendências
 - Zoom de 200% (ou janela com cerca de 360 px de altura) corta conteúdo das seções fixas, que têm `h-svh` e `overflow-hidden`.
