@@ -121,9 +121,9 @@ export const contact = {
   meta: "IFSP graduate | 6+ years experience",
   title: "Let’s make your next page fast",
   links: [
-    { label: "LinkedIn", href: "https://www.linkedin.com/in/TODO" },
-    { label: "GitHub", href: "https://github.com/TODO" },
-    { label: "WhatsApp", href: "https://wa.me/55TODO" },
+    { label: "LinkedIn", href: "https://www.linkedin.com/in/carlos-eduardo-martins-filho-8a38b3174/" },
+    { label: "GitHub", href: "https://github.com/Arduke" },
+    { label: "WhatsApp", href: "https://wa.me/5513991368374" },
     { label: "Email", href: "mailto:TODO@example.com" },
   ],
 };
