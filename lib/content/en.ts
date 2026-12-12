@@ -92,6 +92,7 @@ const en = {
     count: "Case {n} of {total}",
     status: "status:",
     shipped: "shipped",
+    lab: "▶ run a live ad",
   },
   cases: [
     {
@@ -117,6 +118,50 @@ const en = {
       stack: ["Next.js", "TypeScript", "Internal SDKs", "GA4"],
     },
   ],
+  /** components/adlab. */
+  adLab: {
+    title: "Ad lab",
+    intro:
+      "A real ad is loading right now, and every step is being timed in your browser. This is what I tune so ads pay the bills without slowing the page.",
+    real: "real",
+    simulated: "simulated",
+    adLabel: "Google test ad",
+    loading: "Asking Google for an ad…",
+    errors: {
+      blocked: "Google's script was stopped, probably by an ad blocker or your network. Turn it off for this page and run it again.",
+      empty: "Google answered, but had no ad to show this time. Run it again.",
+      timeout: "Google took more than 10 s to answer, so the page gave up waiting.",
+    },
+    metrics: {
+      shown: "Ad on screen after",
+      seen: "Counted as seen after",
+      weight: "Downloaded",
+      stall: "Longest page freeze",
+    },
+    cached: "cached",
+    unknown: "not measured",
+    none: "none",
+    raceTitle: "Loading race",
+    steps: {
+      tag: "Ad tag",
+      engine: "Ad engine",
+      config: "Settings",
+      request: "Ad request",
+      frame: "Safe frame",
+      quality: "Fraud check",
+      draw: "Drawing the ad",
+    },
+    auctionTitle: "Auction",
+    noBid: "no bid",
+    late: "{price} · late",
+    auctionNote: "Price per thousand views. The pink line is the time limit ({limit}): bids after it don't count.",
+    summary: "The ad was up in {total}. The slowest step was “{step}”: {ms}.",
+    winner: "Auction: {name} won with {price}.",
+    noWinner: "Auction: nobody made an offer in time, so the space stays empty.",
+    missed: "{name} offered more, {price}, but took {ms} and missed the limit.",
+    again: "▶ run again",
+    note: "The auction uses made-up companies and prices, and does not choose the ad above: real bids happen on the exchanges' servers. The ad is Google's public sample, requested in its mode without ad cookies. “Seen” means half the ad stayed on screen for 1 s.",
+  },
   /** Simulated GA4/GTM session that starts when the "Data & analytics" card shows up. */
   tracking: {
     toast: "Demo: click anything to see what a site records about you",
