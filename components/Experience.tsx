@@ -492,8 +492,14 @@ export default function Experience() {
       if (cancelled) return;
       const hash = window.location.hash.slice(1);
       // After the browser's own jump to the #hash, which ignores the pins.
-      if (hash !== "hero" && isSection(hash)) requestAnimationFrame(() => !cancelled && goTo(hash, true));
-      else if (!started) idleId = idle(start);
+      if (hash !== "hero" && isSection(hash)) {
+        requestAnimationFrame(() => {
+          if (cancelled) return;
+          goTo(hash, true);
+          // Show the page (see RootShell) only after a frame in its final place.
+          requestAnimationFrame(() => requestAnimationFrame(() => delete document.documentElement.dataset.jump));
+        });
+      } else if (!started) idleId = idle(start);
     });
 
     return () => {
