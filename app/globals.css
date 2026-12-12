@@ -3,6 +3,8 @@
 /* Phones with a short viewport (small screens, or browser bars taking room):
    the pinned sections tighten up so their content still fits in one screen. */
 @custom-variant short (@media (max-width: 767px) and (max-height: 640px));
+/* The same for wide but low windows: laptops, a browser beside another window. */
+@custom-variant low (@media (min-width: 768px) and (max-height: 760px));
 
 /*
  * Palette: Neon Night City. Magenta and cyan tubes on a violet-black street.
@@ -318,6 +320,15 @@ html.lenis body {
   100% { transform: none; }
 }
 
+/* The tour's countdown (components/tour). */
+.tour {
+  translate: -50% 0;
+  animation: tour-in 0.3s ease-out both;
+}
+@keyframes tour-in {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
 /* Ad lab bars: each grows from the left, timed like its step (or bid). */
 .lab-bar {
   transform-origin: left;
@@ -326,6 +337,14 @@ html.lenis body {
 @keyframes lab-bar {
   from { transform: scaleX(0); }
   to { transform: none; }
+}
+
+/* The ad teaser's price: a strip of digits that steps up one by one. */
+.lab-reel {
+  animation: lab-reel 1s steps(10) infinite;
+}
+@keyframes lab-reel {
+  to { transform: translateY(-10em); }
 }
 
 /* Hidden terminal (~): drops in from the top, Quake-style. */
@@ -386,7 +405,7 @@ html.lenis body {
 }
 
 /* "Pause animations" in the header (lib/motion.ts): stop everything that loops by itself. */
-[data-motion="off"] :is(.glitch, .grid-floor > div, .lab-bar, [class*="animate-"]),
+[data-motion="off"] :is(.glitch, .grid-floor > div, .lab-bar, .lab-reel, [class*="animate-"]),
 [data-motion="off"] .glitch::before,
 [data-motion="off"] .glitch::after {
   animation: none !important;
@@ -403,6 +422,7 @@ html.lenis body {
   .email-notice,
   .ad-lab,
   .lab-bar,
+  .lab-reel,
   .pipe-pop {
     animation: none;
   }

@@ -28,7 +28,9 @@ export type AdEvent =
   /** `stall` is the longest freeze of the page's main thread, or null if the browser can't tell. */
   | { type: "loaded"; load: Load; stall: number | null }
   | { type: "seen"; ms: number }
-  | { type: "error"; why: "blocked" | "empty" | "timeout" };
+  | { type: "error"; why: AdError };
+
+export type AdError = "blocked" | "empty" | "timeout" | "offline";
 
 /**
  * Loads one ad in `frame` (public/ad-lab.html) and reports what it measured.
@@ -37,6 +39,11 @@ export type AdEvent =
  */
 export function runAd(frame: HTMLIFrameElement, emit: (e: AdEvent) => void): () => void {
   const w = frame.contentWindow as AdWindow;
+  // If the frame's own page didn't load, the browser puts its error page there, which can't be read.
+  if (!frame.contentDocument) {
+    emit({ type: "error", why: "offline" });
+    return () => {};
+  }
   const now = () => w.performance.now();
   const t0 = now();
   let over = false;
@@ -53,7 +60,7 @@ export function runAd(frame: HTMLIFrameElement, emit: (e: AdEvent) => void): () 
     window.clearTimeout(timer);
     observer?.disconnect();
   };
-  const fail = (why: "blocked" | "empty" | "timeout") => {
+  const fail = (why: AdError) => {
     if (over) return;
     stop();
     emit({ type: "error", why });

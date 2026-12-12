@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { useContent } from "@/components/Content";
 import Hint from "@/components/Hint";
+import { AdPitch } from "@/components/adlab/Teaser";
 import { fmt } from "@/lib/content";
 
 /** Reads this visit's real Largest Contentful Paint and prints it. */
@@ -60,11 +61,12 @@ export default function Hero() {
         </h1>
 
         {/* The pulse sits here, then stretches into this divider. Never animated itself. */}
-        <div data-anchor="hero-divider" className="my-16 h-px w-full md:my-20" />
+        <div data-anchor="hero-divider" className="my-16 h-px w-full short:mb-12 md:my-20 low:mt-[11svh] low:mb-[8svh]" />
 
         {/* Not animated on purpose: on phones this paragraph is the largest text
             on screen, so it is the LCP element and must paint on the first frame. */}
         <p className="max-w-[44ch] text-base leading-relaxed text-mist md:text-lg">{hero.subtitle}</p>
+        <AdPitch track="adlab_open_hero" className="mt-6 self-start short:mt-4 low:mt-4" />
       </div>
 
       <div className="absolute inset-x-0 bottom-6 flex items-end justify-between gap-6 px-6 font-mono text-[11px] uppercase tracking-wider text-mist md:px-12 md:text-xs lg:px-20">

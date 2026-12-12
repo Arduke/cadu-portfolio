@@ -19,6 +19,7 @@ import Extras from "./Extras";
 import * as G from "@/lib/geometry";
 import { lenisRef } from "@/lib/lenis";
 import { isMotionPaused } from "@/lib/motion";
+import { registerTour } from "@/lib/tour";
 import { SECTIONS, type SectionKey, isSection, registerGo, setCurrentSection } from "@/lib/nav";
 
 gsap.registerPlugin(ScrollTrigger, MorphSVGPlugin);
@@ -29,33 +30,35 @@ gsap.registerPlugin(ScrollTrigger, MorphSVGPlugin);
  * fixed, viewport-sized SVG) can line up with its anchors exactly. Between
  * pins, the thread morphs while the next section scrolls in.
  */
-const PINS: Record<SectionKey, number> = { hero: 1, value: 1.2, core: 2, cases: 2.2, lighthouse: 1.4, pipeline: 1.2, contact: 0.9 };
+const PINS: Record<SectionKey, number> = { hero: 0.5, value: 0.6, core: 1.3, cases: 1.3, lighthouse: 0.6, pipeline: 0.6, contact: 0.5 };
 type Key = SectionKey;
 const KEYS = SECTIONS;
 
 /** Seconds the thread takes to catch up with the scrollbar. */
-const SCRUB = 1.2;
+const SCRUB = 1;
 
 /**
  * Where the page may rest, as [from, to] fractions of each section's pin.
  * Inside a range scrolling is free; outside, the thread is mid-morph and the
  * page snaps on to the next range. Sections with two states have two ranges.
+ * Keep the ranges short: scrolling inside one changes nothing on screen, so a
+ * long one feels like pedalling in a low gear.
  */
 const RESTS: Record<Key, [number, number][]> = {
-  hero: [[0, 0], [0.72, 1]],
+  hero: [[0, 0]],
   value: [[0.85, 1]],
-  core: [[0.26, 0.3], [0.75, 1]],
-  cases: [[0, 0.3], [0.78, 1]],
-  lighthouse: [[0.4, 1]],
-  pipeline: [[0.3, 1]],
+  core: [[0.26, 0.3], [0.9, 1]],
+  cases: [[0, 0.08], [0.92, 1]],
+  lighthouse: [[0.85, 1]],
+  pipeline: [[0.85, 1]],
   contact: [[0.75, 1]],
 };
 
 /** Where the menu and keyboard focus land in each section, as a fraction of its pin: everything revealed, inside a rest. */
-const LAND: Record<Key, number> = { hero: 0, value: 0.95, core: 0.85, cases: 0.1, lighthouse: 0.75, pipeline: 0.75, contact: 1 };
+const LAND: Record<Key, number> = { hero: 0, value: 0.95, core: 0.95, cases: 0.04, lighthouse: 0.92, pipeline: 0.92, contact: 1 };
 
 /** Share of a transition to scroll before it completes instead of returning. */
-const SNAP_COMMIT = 0.1;
+const SNAP_COMMIT = 0.06;
 
 type Span = { s: number; e: number; L: number };
 
@@ -441,6 +444,30 @@ export default function Experience() {
     };
     registerGo(goTo);
 
+    /* ---------------- Hands-free tour (components/tour) ---------------- */
+    const stops = KEYS.flatMap((key) => RESTS[key].map((range, step) => ({ key, step, range })));
+    const px = ({ key, range }: (typeof stops)[number]) => range.map((t) => pins[key].start + (pins[key].end - pins[key].start) * t);
+    const stopIndex = () =>
+      started
+        ? stops.findIndex((s) => {
+            const [a, b] = px(s);
+            return window.scrollY >= a - 2 && window.scrollY <= b + 2;
+          })
+        : -1;
+    registerTour({
+      stop: () => {
+        const i = stopIndex();
+        return i < 0 ? null : { key: stops[i].key, step: stops[i].step, next: stops[i + 1]?.key ?? null };
+      },
+      advance: () => {
+        const next = stops[stopIndex() + 1];
+        if (!next) return;
+        const [a, b] = px(next);
+        // Slower than a visitor's own scroll: nobody asked for this one.
+        lenisRef.current?.scrollTo((a + b) / 2, { duration: 3.2, easing: gsap.parseEase("sine.inOut") });
+      },
+    });
+
     // Content outside the current rest is faded out, so a control that gets
     // keyboard focus there would be invisible: bring its section to rest.
     const onFocusIn = (e: FocusEvent) => {
@@ -473,6 +500,7 @@ export default function Experience() {
       cancelled = true;
       cancelIdle();
       registerGo(null);
+      registerTour(null);
       root.removeEventListener("focusin", onFocusIn);
       timers.forEach((id) => window.clearTimeout(id));
       INTENT.forEach((t) => window.removeEventListener(t, start));

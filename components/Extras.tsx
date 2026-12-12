@@ -6,6 +6,7 @@ import AdLabGate from "./adlab/AdLabGate";
 import EmailNotice from "./contact/EmailNotice";
 import TrackingGate from "./tracking/TrackingGate";
 import TerminalGate from "./terminal/TerminalGate";
+import TourGate from "./tour/TourGate";
 
 // The reticle only matters once a mouse moves; keep it out of the main chunk.
 const Crosshair = dynamic(() => import("./Crosshair"), { ssr: false });
@@ -19,6 +20,7 @@ export default function Extras() {
       <TerminalGate />
       <EmailNotice />
       <AdLabGate />
+      <TourGate />
       <Crosshair />
     </>
   );
