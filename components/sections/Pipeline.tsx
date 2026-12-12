@@ -3,7 +3,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Decode from "@/components/Decode";
 import { REPO_URL, buildInfo } from "@/lib/build";
-import { pipeline } from "@/lib/content";
+import { useContent } from "@/components/Content";
+import Hint from "@/components/Hint";
+import { type Content, fmt } from "@/lib/content";
 import {
   type PipelineResponse,
   type PipelineSnapshot,
@@ -59,30 +61,21 @@ function StatusIcon({ status }: { status: Icon }) {
     case "skipped":
     case "cancelled":
       return (
-        <svg viewBox="0 0 16 16" aria-hidden="true" className={`${cls} text-mist/70`}>
+        <svg viewBox="0 0 16 16" aria-hidden="true" className={`${cls} text-mist`}>
           <circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" strokeWidth="1.4" />
           <path d="m4 12 8-8" stroke="currentColor" strokeWidth="1.4" />
         </svg>
       );
     default:
       return (
-        <svg viewBox="0 0 16 16" aria-hidden="true" className={`${cls} text-mist/70`}>
+        <svg viewBox="0 0 16 16" aria-hidden="true" className={`${cls} text-mist`}>
           <circle cx="8" cy="8" r="6.3" fill="none" stroke="currentColor" strokeWidth="1.4" strokeDasharray="2.4 2.6" />
         </svg>
       );
   }
 }
 
-const SAY: Record<Icon, string> = {
-  success: "passed",
-  failure: "failed",
-  running: "running",
-  queued: "queued",
-  pending: "waiting",
-  skipped: "skipped",
-  cancelled: "cancelled",
-  here: "you are here",
-};
+type T = Content["pipeline"];
 
 const frame = (s: Icon) =>
   s === "success"
@@ -105,6 +98,7 @@ function Node({ status, title, meta, detail, href, wide, children }: {
   wide?: boolean;
   children?: ReactNode;
 }) {
+  const { say } = useContent().pipeline;
   const box = `chamfer relative flex size-full border bg-panel/85 transition-colors duration-500 ${frame(status)}`;
   const body = children ?? (
     <div className="flex size-full items-center gap-3 px-3 lg:px-4">
@@ -115,7 +109,7 @@ function Node({ status, title, meta, detail, href, wide, children }: {
           {meta && <span className="shrink-0 normal-case tabular-nums tracking-normal text-mist">{meta}</span>}
         </p>
         <p className="truncate font-mono text-[10px] text-mist lg:mt-1 lg:text-[11px]">
-          <span className="sr-only">{SAY[status]} · </span>
+          <span className="sr-only">{say[status]} · </span>
           {detail}
         </p>
       </div>
@@ -146,40 +140,43 @@ function Node({ status, title, meta, detail, href, wide, children }: {
 const stageTime = (s: Stage, now: number) => (s.status === "skipped" || s.status === "pending" ? undefined : formatDuration(seconds(s.startedAt, s.completedAt, now)));
 
 /** What this very page is, relative to the latest run: the recursion. */
-function here(snap: PipelineSnapshot | null): { status: Icon; detail: string } {
-  if (!MY_SHA) return { status: "skipped", detail: "local build · not deployed" };
+function here(snap: PipelineSnapshot | null, t: T["here"]): { status: Icon; detail: string } {
+  if (!MY_SHA) return { status: "skipped", detail: t.local };
   if (!snap) return { status: "pending", detail: `${build.version} · ${build.sha}` };
   const mine = snap.run.sha === MY_SHA;
-  if (mine) return { status: "here", detail: `${build.version} · run #${snap.run.number}` };
-  if (isActive(snap.run.status)) return { status: "queued", detail: `${build.version} · about to be replaced` };
-  if (snap.deploy.status === "success") return { status: "running", detail: "newer version live · reload" };
-  return { status: "success", detail: `${build.version} · still live, deploy blocked` };
+  if (mine) return { status: "here", detail: fmt(t.run, { v: build.version, n: snap.run.number }) };
+  if (isActive(snap.run.status)) return { status: "queued", detail: fmt(t.replaced, { v: build.version }) };
+  if (snap.deploy.status === "success") return { status: "running", detail: t.newer };
+  return { status: "success", detail: fmt(t.blocked, { v: build.version }) };
 }
 
-function narrate(res: PipelineResponse | null, now: number): { text: string; tone: "ok" | "err" | "dim" | "live" } {
-  if (!res) return { text: "$ gh run watch --branch main …", tone: "dim" };
-  if (!res.ok) return { text: `✗ telemetry offline · ${res.error}`, tone: "err" };
+function narrate(res: PipelineResponse | null, now: number, t: T): { text: string; tone: "ok" | "err" | "dim" | "live" } {
+  const { log } = t;
+  if (!res) return { text: log.loading, tone: "dim" };
+  if (!res.ok) return { text: fmt(log.offline, { error: res.error }), tone: "err" };
   const all = [...res.checks, res.gate, res.release, res.deploy];
   const failed = all.find((s) => s.status === "failure");
   const running = all.find((s) => s.status === "running");
+  const n = res.run.number;
   const total = formatDuration(seconds(res.run.startedAt, isActive(res.run.status) ? null : res.run.updatedAt, now));
-  const stale = res.stale ? " · (cached)" : "";
-  if (failed) return { text: `✗ ${failed.name} failed${failed.step ? ` at “${failed.step}”` : ""} · deploy blocked, production unchanged${stale}`, tone: "err" };
-  if (isActive(res.run.status))
-    return { text: `● run #${res.run.number} · ${running ? `${running.name}: ${running.step ?? "starting"}` : "waiting for a runner"} · ${total}${stale}`, tone: "live" };
-  if (res.run.status === "success") {
-    const v = res.version ?? res.latestVersion;
-    return {
-      text: res.version
-        ? `✓ all stages passed in ${total} · ${v} is live${res.run.sha === MY_SHA ? " · you're reading it" : ""}${stale}`
-        : `✓ all stages passed in ${total} · no release-worthy change, still ${v ?? "unversioned"}${stale}`,
-      tone: "ok",
-    };
+  const stale = res.stale ? log.cached : "";
+  if (failed) return { text: fmt(log.failed, { name: failed.name }) + stale, tone: "err" };
+  if (isActive(res.run.status)) {
+    const what = running ? `${running.name}: ${running.step ?? t.detail.starting}` : log.waiting;
+    return { text: fmt(log.active, { n, what, total }) + stale, tone: "live" };
   }
-  return { text: `⊘ run #${res.run.number} ${res.run.status}${stale}`, tone: "dim" };
+  if (res.run.status === "success") {
+    const v = res.version ?? res.latestVersion ?? "—";
+    const text = res.version
+      ? fmt(log.released, { total, v }) + (res.run.sha === MY_SHA ? log.reading : "")
+      : fmt(log.unreleased, { total, v });
+    return { text: text + stale, tone: "ok" };
+  }
+  return { text: fmt(log.other, { n, status: t.say[res.run.status] }) + stale, tone: "dim" };
 }
 
 export default function Pipeline() {
+  const { pipeline } = useContent();
   const sectionRef = useRef<HTMLElement>(null);
   const [res, setRes] = useState<PipelineResponse | null>(null);
   const [now, setNow] = useState(0);
@@ -256,17 +253,18 @@ export default function Pipeline() {
         Math.max(0, ...snap.checks.map((c) => seconds(c.startedAt, c.completedAt, now) ?? 0)),
       )
     : undefined;
-  const me = here(snap);
-  const line = narrate(res, now);
+  const me = here(snap, pipeline.here);
+  const line = narrate(res, now, pipeline);
   const offline = res && !res.ok;
 
-  const stageDetail = (s: Stage | undefined, done: string, idle = "waiting") => {
-    if (!s) return offline ? "offline" : "…";
-    if (s.status === "running") return s.step ?? "starting";
-    if (s.status === "failure") return s.step ? `failed · ${s.step}` : "failed";
+  const stageDetail = (s: Stage | undefined, done: string, idle = pipeline.say.pending) => {
+    const d = pipeline.detail;
+    if (!s) return offline ? d.offline : "…";
+    if (s.status === "running") return s.step ?? d.starting;
+    if (s.status === "failure") return s.step ? fmt(d.failedAt, { step: s.step }) : pipeline.say.failure;
     if (s.status === "success") return done;
-    if (s.status === "skipped") return "blocked";
-    if (s.status === "cancelled") return "cancelled";
+    if (s.status === "skipped") return d.blocked;
+    if (s.status === "cancelled") return pipeline.say.cancelled;
     return idle;
   };
 
@@ -277,9 +275,10 @@ export default function Pipeline() {
       className="relative z-10 h-svh overflow-hidden px-6 pt-[8svh] md:px-12 md:pt-[10svh] lg:px-20"
     >
       <div data-pipe-reveal="head">
-        <p className="eyebrow mb-3 md:mb-4">{"// 05 — ship log"}</p>
+        <p className="eyebrow mb-3 md:mb-4">{`// 05 — ${pipeline.eyebrow}`}</p>
         <h2 className="type-heading max-w-[18ch] text-[clamp(2rem,5vw,4.5rem)]">
           <Decode text={pipeline.title} />
+          <Hint id="pipeline" text={pipeline.hint} side="bottom" />
         </h2>
         <p className="mt-4 hidden max-w-[62ch] text-base leading-relaxed text-mist md:block">{pipeline.body}</p>
       </div>
@@ -289,7 +288,7 @@ export default function Pipeline() {
           <>
             <a data-track="pipeline_run" href={snap.run.url} target="_blank" rel="noopener noreferrer" className="text-signal hover:text-signal-hot">
               run #{snap.run.number}
-              {snap.run.attempt > 1 ? ` (attempt ${snap.run.attempt})` : ""}
+              {snap.run.attempt > 1 ? ` ${fmt(pipeline.attempt, { n: snap.run.attempt })}` : ""}
             </a>
             {" · "}
             {snap.pr ? (
@@ -304,7 +303,7 @@ export default function Pipeline() {
               {snap.run.sha.slice(0, 7)}
             </a>
             {" · "}
-            {timeAgo(snap.run.startedAt, now)}
+            {timeAgo(snap.run.startedAt, now, pipeline.ago)}
           </>
         ) : (
           <a data-track="pipeline_workflow" href={`${REPO_URL}/actions/workflows/pipeline.yml`} target="_blank" rel="noopener noreferrer" className="hover:text-signal-hot">
@@ -314,7 +313,7 @@ export default function Pipeline() {
       </p>
 
       {/* Five boxes; the thread draws the four edges between them. */}
-      <ol aria-label="Latest pipeline run on main" className="mt-4 flex flex-col gap-[14px] md:mt-6 lg:mt-16 lg:flex-row lg:items-center lg:gap-[clamp(28px,3.4vw,60px)]">
+      <ol aria-label={pipeline.listLabel} className="mt-4 flex flex-col gap-[14px] md:mt-6 lg:mt-16 lg:flex-row lg:items-center lg:gap-[clamp(28px,3.4vw,60px)]">
         <Node status={checksStatus} title={S.checks} wide>
           <div className="flex size-full flex-col px-3 py-2 lg:px-4 lg:py-3">
             <p className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider text-paper lg:text-xs">
@@ -335,7 +334,7 @@ export default function Pipeline() {
                     <span className="flex min-w-0 items-center gap-1.5 lg:gap-2">
                       <StatusIcon key={c.status} status={c.status} />
                       <span className="truncate">{c.name}</span>
-                      <span className="sr-only"> {SAY[c.status]}</span>
+                      <span className="sr-only"> {pipeline.say[c.status]}</span>
                     </span>
                     <span className="hidden tabular-nums text-mist lg:inline">{stageTime(c, now) ?? ""}</span>
                   </a>
@@ -349,7 +348,7 @@ export default function Pipeline() {
           status={snap?.gate.status ?? "pending"}
           title={S.gate}
           meta={snap ? stageTime(snap.gate, now) : undefined}
-          detail={stageDetail(snap?.gate, "every check green")}
+          detail={stageDetail(snap?.gate, pipeline.detail.green)}
           href={snap?.gate.url}
         />
         <Node
@@ -359,8 +358,8 @@ export default function Pipeline() {
           detail={
             snap?.release.status === "success"
               ? snap.version
-                ? `tagged ${snap.version}`
-                : `no bump · ${snap.latestVersion ?? "—"}`
+                ? fmt(pipeline.detail.tagged, { v: snap.version })
+                : fmt(pipeline.detail.noBump, { v: snap.latestVersion ?? "—" })
               : stageDetail(snap?.release, "")
           }
           href={snap?.version ? `${REPO_URL}/releases/tag/${snap.version}` : snap?.release.url}
@@ -369,7 +368,7 @@ export default function Pipeline() {
           status={snap?.deploy.status ?? "pending"}
           title={S.deploy}
           meta={snap ? stageTime(snap.deploy, now) : undefined}
-          detail={stageDetail(snap?.deploy, "vercel · production")}
+          detail={stageDetail(snap?.deploy, pipeline.detail.deployed)}
           href={snap?.deploy.url}
         />
         <Node
@@ -392,8 +391,6 @@ export default function Pipeline() {
 
       <p
         data-pipe-reveal="log"
-        role="status"
-        aria-live="polite"
         className={`mt-5 h-5 truncate font-mono text-[11px] md:mt-8 lg:mt-14 md:text-xs ${
           line.tone === "ok" ? "text-signal-hot" : line.tone === "err" ? "text-neon" : line.tone === "live" ? "text-paper/90" : "text-mist"
         }`}

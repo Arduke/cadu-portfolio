@@ -40,11 +40,10 @@ Also: CodeQL security scanning ([`codeql.yml`](.github/workflows/codeql.yml)), a
 
 ## Before publishing
 
-- Replace the `TODO` contact links in `lib/content.ts` (LinkedIn, GitHub, WhatsApp, email).
-- All copy lives in `lib/content.ts`.
+- All copy lives in `lib/content/en.ts` and `lib/content/pt.ts`.
 - Copy `.env.example` to `.env.local` (or set them on the host):
   - `NEXT_PUBLIC_SITE_URL`: the public origin. Used for canonical, Open Graph, `robots.txt`, `sitemap.xml`, and as the page PageSpeed Insights audits. On Vercel the production domain is picked up automatically.
-  - `PSI_API_KEY`: server-only PageSpeed Insights API key for `/api/lighthouse`. Without it (or on localhost) the Lighthouse section shows the baseline from `lib/content.ts`.
+  - `PSI_API_KEY`: server-only PageSpeed Insights API key for `/api/lighthouse`. Without it (or on localhost) the Lighthouse section shows the baseline from `lib/content/index.ts`.
 
 ## Extras
 
@@ -56,7 +55,11 @@ Also: CodeQL security scanning ([`codeql.yml`](.github/workflows/codeql.yml)), a
 | Live pipeline ("ship log") | `app/api/pipeline/route.ts`, `lib/pipeline.ts`, `components/sections/Pipeline.tsx` | The latest `pipeline.yml` run on `main`, read from the GitHub REST API (run, jobs, PR, tags). The CDN caches it 4 s while a run is moving and 30 s once it's done; the section polls every 5 s / 60 s, only while on screen and the tab is visible. "This page" compares the commit this build was made from (`NEXT_PUBLIC_COMMIT_SHA`) with the run's. The thread draws the four edges between the five stage boxes. Set `GH_PIPELINE_TOKEN` on the host (see `.env.example`); without it GitHub allows 60 requests/hour. |
 | Hidden terminal | `components/terminal/*` | `~` or `` ` `` (also the ABNT2 dead key), or tap the `// CADU_` logo. `help`, `whoami`, `ls cases`, `cat case_01`, `lighthouse`, `tracking on/off`, `contact`, `clear`, `exit`. |
 | Crosshair cursor | `components/Crosshair.tsx` | Mouse only, off with reduced motion. |
-| SEO | `app/robots.ts`, `app/sitemap.ts`, `app/opengraph-image.tsx`, metadata in `app/layout.tsx` | |
+| Languages | `lib/content/{en,pt}.ts`, `components/Content.tsx`, `app/(en)`, `app/(pt)` | `/` is English, `/pt` Portuguese, linked with hreflang. Each page ships only its own copy. A test checks that both files have the same keys and placeholders. |
+| Menu | `components/Header.tsx`, `lib/nav.ts`, `lib/motion.ts` | Jumps to a section's resting point, marks the current one, and can pause every looping animation. `/#cases` links work too. |
+| Plain-language hints | `components/Hint.tsx` | The "?" next to a number explains what it means. |
+| Email button | `components/contact/EmailNotice.tsx`, `lib/contact.ts` | Copies the address and offers Gmail or the email app. The address is put together on click, so it is not in the HTML. |
+| SEO | `app/robots.ts`, `app/sitemap.ts`, `components/SocialCard.tsx`, `components/RootShell.tsx` | |
 
 ## How the motion works
 
@@ -65,7 +68,7 @@ Also: CodeQL security scanning ([`codeql.yml`](.github/workflows/codeql.yml)), a
 | `lib/geometry.ts` | Builds every keyframe of the thread. Each shape is exactly 4 open subpaths × 96 points, so MorphSVG always morphs vertex-to-vertex and the line never jumps or re-orders. |
 | `components/Thread.tsx` | The fixed, viewport-sized SVG. One `<path>` in `<defs>`, drawn three times with `<use>` (halo, glow, core) for a neon look without a blur filter. |
 | `components/Experience.tsx` | The section pins, the **master timeline**, and its scrub + snap. |
-| `components/SmoothScroll.tsx` | Lenis, mounted in `app/layout.tsx` and driven by GSAP's ticker. |
+| `components/SmoothScroll.tsx` | Lenis, mounted in `components/RootShell.tsx` and driven by GSAP's ticker. |
 | `components/sections/*` | Section markup. Each has invisible `data-anchor` elements that tell the thread where to go. |
 
 **Pins.** Every section is pinned for a set number of viewport heights (`PINS` in `Experience.tsx`). While pinned, the section is frozen in the viewport, so a shape built from its anchors lines up exactly with the content. Between pins, the thread morphs while the next section scrolls in.

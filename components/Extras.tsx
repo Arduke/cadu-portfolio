@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import Analytics from "./Analytics";
+import EmailNotice from "./contact/EmailNotice";
 import TrackingGate from "./tracking/TrackingGate";
 import TerminalGate from "./terminal/TerminalGate";
 
@@ -15,6 +16,7 @@ export default function Extras() {
       <Analytics />
       <TrackingGate />
       <TerminalGate />
+      <EmailNotice />
       <Crosshair />
     </>
   );

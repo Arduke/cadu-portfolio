@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { core, tracking } from "@/lib/content";
+import { useContent } from "@/components/Content";
+import Hint from "@/components/Hint";
 import Decode from "@/components/Decode";
 import { GRAPH_BUDGET_Y, WATERFALL_AXIS_Y, WATERFALL_ROWS } from "@/lib/geometry";
 
@@ -47,15 +48,16 @@ function useFps() {
 }
 
 export default function Core() {
+  const { core } = useContent();
   const { sectionRef, valueRef } = useFps();
 
   return (
     <section
       ref={sectionRef}
       data-section="core"
-      className="relative z-10 flex h-svh flex-col overflow-hidden px-6 pt-[8svh] pb-[max(3.5rem,6svh)] short:pb-12 md:block md:px-12 md:pt-[10svh] md:pb-0 lg:px-20"
+      className="relative z-10 flex h-svh w-full flex-col overflow-hidden px-6 pt-[8svh] pb-[max(3.5rem,6svh)] short:pb-12 md:block md:px-12 md:pt-[10svh] md:pb-0 lg:px-20"
     >
-      <p className="eyebrow mb-3 md:mb-4">{"// 02 — under the hood"}</p>
+      <p className="eyebrow mb-3 md:mb-4">{`// 02 — ${core.eyebrow}`}</p>
       <h2 className="type-heading max-w-[17ch] text-[clamp(2rem,5vw,4.5rem)] short:text-[1.75rem]">
         <Decode text={core.title} />
       </h2>
@@ -66,7 +68,7 @@ export default function Core() {
       <div className="mt-5 flex min-h-0 flex-1 flex-col gap-14 short:mt-3 short:gap-12 md:mt-12 md:grid md:grid-cols-[1.1fr_1fr] md:gap-16">
         <ul className="grid grid-cols-2 gap-x-5 gap-y-4 short:gap-y-2.5 md:gap-x-10 md:gap-y-10">
           {core.topics.map((t, i) => (
-            <li key={t.title} data-topic data-track-trigger={t.title === tracking.trigger ? "" : undefined}>
+            <li key={t.title} data-topic data-track-trigger={t.id === "data" ? "" : undefined}>
               <h3 className="text-sm font-medium short:text-[13px] md:text-xl">
                 <span aria-hidden="true" className="mr-2 font-mono text-[0.7em] text-neon">
                   0{i + 1}
@@ -101,7 +103,7 @@ export default function Core() {
               0 ms
             </span>
             <span className="absolute right-0" style={{ top: `calc(${WATERFALL_AXIS_Y * 100}% + 0.6em)` }}>
-              parallel, non-blocking
+              {core.parallel}
             </span>
           </div>
 
@@ -111,15 +113,16 @@ export default function Core() {
               <span ref={valueRef} className="font-mono text-3xl text-signal-hot short:text-2xl md:text-5xl">
                 60
               </span>
-              <span className="ml-1.5 text-sm md:text-base">fps on your screen</span>
+              <span className="ml-1.5 text-sm md:text-base">{core.fps}</span>
+              <Hint id="fps" text={core.fpsHint} side="bottom" align="right" />
             </p>
             <span
               className="absolute right-0 font-mono text-[11px] md:text-xs"
               style={{ top: `calc(${GRAPH_BUDGET_Y * 100}% - 1.8em)` }}
             >
-              16.7 ms frame budget
+              {core.budget}
             </span>
-            <span className="absolute bottom-[-1.8em] left-0 font-mono text-[11px] md:text-xs">frame time</span>
+            <span className="absolute bottom-[-1.8em] left-0 font-mono text-[11px] md:text-xs">{core.frameTime}</span>
           </div>
         </div>
       </div>

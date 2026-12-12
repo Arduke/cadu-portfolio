@@ -207,12 +207,15 @@ export function formatDuration(s: number | null): string {
   return `${m}m ${String(s % 60).padStart(2, "0")}s`;
 }
 
-export function timeAgo(iso: string, now = Date.now()): string {
+const AGO = { now: "just now", m: "{n} min ago", h: "{n} h ago", d: "{n} d ago" };
+
+export function timeAgo(iso: string, now = Date.now(), t = AGO): string {
+  const say = (text: string, n: number) => text.replace("{n}", String(n));
   const s = Math.max(0, Math.round((now - Date.parse(iso)) / 1000));
-  if (s < 45) return "just now";
+  if (s < 45) return t.now;
   const m = Math.round(s / 60);
-  if (m < 60) return `${m} min ago`;
+  if (m < 60) return say(t.m, m);
   const h = Math.round(m / 60);
-  if (h < 36) return `${h} h ago`;
-  return `${Math.round(h / 24)} d ago`;
+  if (h < 36) return say(t.h, h);
+  return say(t.d, Math.round(h / 24));
 }

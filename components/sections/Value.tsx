@@ -1,11 +1,12 @@
-import { value } from "@/lib/content";
+import { useContent } from "@/components/Content";
 import Decode from "@/components/Decode";
 
 export default function Value() {
+  const { value } = useContent();
   return (
-    <section data-section="value" className="relative z-10 flex h-svh flex-col overflow-hidden md:block">
+    <section data-section="value" className="relative z-10 flex h-svh w-full flex-col overflow-hidden md:block">
       <div className="px-6 pt-[9svh] short:pt-[8.5svh] md:px-12 md:pt-[11svh] lg:px-20">
-        <p className="eyebrow mb-3 md:mb-4">{"// 01 — how I deliver"}</p>
+        <p className="eyebrow mb-3 md:mb-4">{`// 01 — ${value.eyebrow}`}</p>
         <h2 className="type-heading max-w-[15ch] text-[clamp(2.1rem,5.4vw,4.75rem)] short:text-[1.85rem]">
           <Decode text={value.title} />
         </h2>
