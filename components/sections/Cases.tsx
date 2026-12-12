@@ -1,5 +1,6 @@
 import { Fragment } from "react";
-import { cases } from "@/lib/content";
+import { useContent } from "@/components/Content";
+import { fmt } from "@/lib/content";
 import Decode from "@/components/Decode";
 
 /**
@@ -12,18 +13,20 @@ const BOX = [
 ];
 
 export default function Cases() {
+  const { cases, casesSection: t } = useContent();
+  const count = (n: number) => fmt(t.count, { n, total: cases.length });
   return (
     <section data-section="cases" className="relative z-10 h-svh overflow-hidden">
       <div className="flex items-end justify-between gap-6 px-6 pt-[8svh] md:px-12 md:pt-[10svh] lg:px-20">
         <div>
-          <p className="eyebrow mb-3 md:mb-4">{"// 03 — field reports"}</p>
+          <p className="eyebrow mb-3 md:mb-4">{`// 03 — ${t.eyebrow}`}</p>
           <h2 className="type-heading text-[clamp(2rem,5vw,4.5rem)]">
-            <Decode text="Contextual engineering" />
+            <Decode text={t.title} />
           </h2>
         </div>
         <p className="relative whitespace-nowrap pb-2 font-mono text-xs uppercase tracking-wider text-signal" aria-hidden="true">
-          <span data-case-count="1" className="block">Case 1 of 2</span>
-          <span data-case-count="2" className="absolute inset-0 block">Case 2 of 2</span>
+          <span data-case-count="1" className="block">{count(1)}</span>
+          <span data-case-count="2" className="absolute inset-0 block">{count(2)}</span>
         </p>
       </div>
 
@@ -32,7 +35,7 @@ export default function Cases() {
           <div data-anchor={`case-${i + 1}`} className={BOX[i]} />
           <article data-case={i + 1} data-track-view={`case_${i + 1}`} className={`${BOX[i]} flex flex-col p-6 md:p-10 lg:p-12`}>
             <p className="mb-3 font-mono text-[11px] uppercase tracking-[0.14em] text-signal md:text-xs">
-              case_0{i + 1}.log <span className="text-mist">· status:</span> <span className="text-neon">shipped</span>
+              case_0{i + 1}.log <span className="text-mist">· {t.status}</span> <span className="text-neon">{t.shipped}</span>
             </p>
             <h3 className="type-heading max-w-[20ch] text-[clamp(1.5rem,3vw,2.75rem)]">{c.title}</h3>
             <p className="mt-4 max-w-[60ch] text-sm leading-relaxed text-paper/80 md:mt-5 md:text-base">{c.summary}</p>

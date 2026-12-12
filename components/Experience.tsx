@@ -5,7 +5,9 @@ import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { MorphSVGPlugin } from "gsap/MorphSVGPlugin";
 
+import Header from "./Header";
 import Thread from "./Thread";
+import { useContent } from "./Content";
 import Hero from "./sections/Hero";
 import Value from "./sections/Value";
 import Core from "./sections/Core";
@@ -15,8 +17,9 @@ import Pipeline from "./sections/Pipeline";
 import Contact from "./sections/Contact";
 import Extras from "./Extras";
 import * as G from "@/lib/geometry";
-import { lenisRef, scrollToEnd } from "@/lib/lenis";
-import { openTerminal } from "@/lib/terminal";
+import { lenisRef } from "@/lib/lenis";
+import { isMotionPaused } from "@/lib/motion";
+import { SECTIONS, type SectionKey, isSection, registerGo, setCurrentSection } from "@/lib/nav";
 
 gsap.registerPlugin(ScrollTrigger, MorphSVGPlugin);
 
@@ -26,9 +29,9 @@ gsap.registerPlugin(ScrollTrigger, MorphSVGPlugin);
  * fixed, viewport-sized SVG) can line up with its anchors exactly. Between
  * pins, the thread morphs while the next section scrolls in.
  */
-const PINS = { hero: 1, value: 1.2, core: 2, cases: 2.2, lighthouse: 1.4, pipeline: 1.2, contact: 0.9 } as const;
-type Key = keyof typeof PINS;
-const KEYS = Object.keys(PINS) as Key[];
+const PINS: Record<SectionKey, number> = { hero: 1, value: 1.2, core: 2, cases: 2.2, lighthouse: 1.4, pipeline: 1.2, contact: 0.9 };
+type Key = SectionKey;
+const KEYS = SECTIONS;
 
 /** Seconds the thread takes to catch up with the scrollbar. */
 const SCRUB = 1.2;
@@ -48,12 +51,16 @@ const RESTS: Record<Key, [number, number][]> = {
   contact: [[0.75, 1]],
 };
 
+/** Where the menu and keyboard focus land in each section, as a fraction of its pin: everything revealed, inside a rest. */
+const LAND: Record<Key, number> = { hero: 0, value: 0.95, core: 0.85, cases: 0.1, lighthouse: 0.75, pipeline: 0.75, contact: 1 };
+
 /** Share of a transition to scroll before it completes instead of returning. */
 const SNAP_COMMIT = 0.1;
 
 type Span = { s: number; e: number; L: number };
 
 export default function Experience() {
+  const { ui } = useContent();
   const rootRef = useRef<HTMLDivElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const pathRef = useRef<SVGPathElement>(null);
@@ -88,7 +95,7 @@ export default function Experience() {
     let pulseY = 0;
     let fluttering = false;
     const pulseTick = (time: number) => {
-      if (reduce || amp.v <= 0.001) {
+      if (reduce || amp.v <= 0.001 || isMotionPaused()) {
         if (fluttering) {
           svg.style.transform = "";
           svg.style.willChange = "";
@@ -119,12 +126,14 @@ export default function Experience() {
 
     /* ---------------- Hero intro (pins are created later, in init) ---------------- */
     const pins = {} as Record<Key, ScrollTrigger>;
+    // Reveals fade with opacity only, never visibility: the text has to stay in
+    // the accessibility tree and the links focusable wherever the page is scrolled.
     const ctx = gsap.context(() => {
       // The one orchestrated load moment: the trace is already pulsing on a
       // dark screen; the words rise out of their clip boxes around it.
       if (!reduce) {
         // The headline lines rise via CSS (globals.css) so they never wait for JS.
-        gsap.fromTo("[data-header]", { autoAlpha: 0 }, { autoAlpha: 1, duration: 1, delay: 1.3 });
+        gsap.fromTo("[data-header]", { opacity: 0 }, { opacity: 1, duration: 1, delay: 1.3 });
       }
     }, root);
 
@@ -227,56 +236,56 @@ export default function Experience() {
       /* 1 · Hero: the pulse stops oscillating and stretches into the divider. */
       tl.to(amp, { v: 0, duration: h.L * 0.45 }, h.s);
       morph(S.divider, at(h, 0.05), at(h, 0.7), "power2.inOut");
-      tl.fromTo(q("[data-hero-hint]"), { autoAlpha: 1 }, { autoAlpha: 0, duration: h.L * 0.2 }, h.s);
+      tl.fromTo(q("[data-hero-hint]"), { opacity: 1 }, { opacity: 0, duration: h.L * 0.2 }, h.s);
 
       /* 2 · Divider bends downward into the vertical timeline. */
       const hv = mid(h.e, v.s);
       morph(S.bend, h.e, hv, "power1.in");
       morph(S.vline, hv, v.s, "power2.out");
-      tl.fromTo(q("[data-reveal='value-left'] > *"), { x: -36, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: v.L * 0.3, stagger: v.L * 0.07 }, at(v, 0.02));
-      tl.fromTo(q("[data-reveal='value-right'] > *"), { x: 36, autoAlpha: 0 }, { x: 0, autoAlpha: 1, duration: v.L * 0.3, stagger: v.L * 0.07 }, at(v, 0.08));
-      tl.fromTo(q("[data-reveal='value-tags'] > *"), { y: 16, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: v.L * 0.25, stagger: v.L * 0.05 }, at(v, 0.35));
+      tl.fromTo(q("[data-reveal='value-left'] > *"), { x: -36, opacity: 0 }, { x: 0, opacity: 1, duration: v.L * 0.3, stagger: v.L * 0.07 }, at(v, 0.02));
+      tl.fromTo(q("[data-reveal='value-right'] > *"), { x: 36, opacity: 0 }, { x: 0, opacity: 1, duration: v.L * 0.3, stagger: v.L * 0.07 }, at(v, 0.08));
+      tl.fromTo(q("[data-reveal='value-tags'] > *"), { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: v.L * 0.25, stagger: v.L * 0.05 }, at(v, 0.35));
 
       /* 3 · The timeline splits into three parallel requests, then becomes a frame-time graph. */
       const vc = mid(v.e, c.s);
       morph(S.split, v.e, vc, "power2.inOut");
       morph(S.waterfall, vc, c.s, "power2.inOut");
-      tl.fromTo(q("[data-core-wf]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: (c.s - vc) * 0.4 }, c.s - (c.s - vc) * 0.4);
-      tl.fromTo(q("[data-topic]"), { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: c.L * 0.12, stagger: c.L * 0.04 }, c.s - (c.s - vc) * 0.3);
-      tl.to(q("[data-core-wf]"), { autoAlpha: 0, duration: c.L * 0.1 }, at(c, 0.3));
+      tl.fromTo(q("[data-core-wf]"), { opacity: 0 }, { opacity: 1, duration: (c.s - vc) * 0.4 }, c.s - (c.s - vc) * 0.4);
+      tl.fromTo(q("[data-topic]"), { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: c.L * 0.12, stagger: c.L * 0.04 }, c.s - (c.s - vc) * 0.3);
+      tl.to(q("[data-core-wf]"), { opacity: 0, duration: c.L * 0.1 }, at(c, 0.3));
       morph(S.graph, at(c, 0.3), at(c, 0.72), "power2.inOut");
-      tl.fromTo(q("[data-core-graph-labels]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: c.L * 0.12 }, at(c, 0.62));
+      tl.fromTo(q("[data-core-graph-labels]"), { opacity: 0 }, { opacity: 1, duration: c.L * 0.12 }, at(c, 0.62));
 
       /* 4 · The strands collapse together and open into the case frame; the frame then slides into case 2. */
       const ck = mid(c.e, k.s);
       morph(S.collapse, c.e, ck, "power2.in");
       morph(S.frame1, ck, k.s, "power2.out");
-      tl.fromTo(q("[data-case='1']"), { autoAlpha: 0, y: 24 }, { autoAlpha: 1, y: 0, duration: (k.s - ck) * 0.5 }, k.s - (k.s - ck) * 0.45);
-      tl.fromTo(q("[data-case='2']"), { autoAlpha: 0, xPercent: 6 }, { autoAlpha: 1, xPercent: 0, duration: k.L * 0.22 }, at(k, 0.55));
-      tl.fromTo(q("[data-case-count='2']"), { autoAlpha: 0 }, { autoAlpha: 1, duration: k.L * 0.08 }, at(k, 0.5));
-      tl.to(q("[data-case='1']"), { autoAlpha: 0, xPercent: -6, duration: k.L * 0.2 }, at(k, 0.32));
-      tl.fromTo(q("[data-case-count='1']"), { autoAlpha: 1 }, { autoAlpha: 0, duration: k.L * 0.08 }, at(k, 0.45));
+      tl.fromTo(q("[data-case='1']"), { opacity: 0, y: 24 }, { opacity: 1, y: 0, duration: (k.s - ck) * 0.5 }, k.s - (k.s - ck) * 0.45);
+      tl.fromTo(q("[data-case='2']"), { opacity: 0, xPercent: 6 }, { opacity: 1, xPercent: 0, duration: k.L * 0.22 }, at(k, 0.55));
+      tl.fromTo(q("[data-case-count='2']"), { opacity: 0 }, { opacity: 1, duration: k.L * 0.08 }, at(k, 0.5));
+      tl.to(q("[data-case='1']"), { opacity: 0, xPercent: -6, duration: k.L * 0.2 }, at(k, 0.32));
+      tl.fromTo(q("[data-case-count='1']"), { opacity: 1 }, { opacity: 0, duration: k.L * 0.08 }, at(k, 0.45));
       morph(S.frame2, at(k, 0.35), at(k, 0.75), "power2.inOut");
 
       /* 5 · The frame's four edges level out, then curl into a ring around each Lighthouse gauge. */
       const kl = mid(k.e, l.s);
       morph(S.dashes, k.e, kl, "power2.in");
       morph(S.gauges, kl, l.s, "power2.out");
-      tl.fromTo(q("[data-lh-reveal]"), { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: l.L * 0.18, stagger: l.L * 0.05 }, l.s - (l.s - kl) * 0.5);
-      tl.fromTo(q("[data-gauge]"), { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: l.L * 0.22, stagger: l.L * 0.04 }, l.s - (l.s - kl) * 0.2);
+      tl.fromTo(q("[data-lh-reveal]"), { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: l.L * 0.18, stagger: l.L * 0.05 }, l.s - (l.s - kl) * 0.5);
+      tl.fromTo(q("[data-gauge]"), { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: l.L * 0.22, stagger: l.L * 0.04 }, l.s - (l.s - kl) * 0.2);
 
       /* 6 · The four gauge rings unroll into the four edges of the pipeline graph. */
       morph(S.pipe, l.e, p.s, "power2.inOut");
-      tl.fromTo(q("[data-pipe-reveal]"), { y: 20, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: p.L * 0.16, stagger: p.L * 0.05 }, p.s - (p.s - l.e) * 0.5);
-      tl.fromTo(q("[data-pipe-node]"), { autoAlpha: 0, scale: 0.92 }, { autoAlpha: 1, scale: 1, duration: p.L * 0.14, stagger: p.L * 0.035 }, p.s - (p.s - l.e) * 0.25);
+      tl.fromTo(q("[data-pipe-reveal]"), { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: p.L * 0.16, stagger: p.L * 0.05 }, p.s - (p.s - l.e) * 0.5);
+      tl.fromTo(q("[data-pipe-node]"), { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: p.L * 0.14, stagger: p.L * 0.035 }, p.s - (p.s - l.e) * 0.25);
 
       /* 7 · The edges condense to a point, then bloom into rings around each button. */
       const kf = mid(p.e, f.s);
       morph(S.dot, p.e, kf, "power3.in");
       morph(S.rings, kf, f.s, "expo.out");
       morph(S.buttons, f.s, at(f, 0.6), "power2.inOut");
-      tl.fromTo(q("[data-btn]"), { autoAlpha: 0, scale: 0.7 }, { autoAlpha: 1, scale: 1, duration: f.L * 0.3, stagger: f.L * 0.05 }, at(f, 0.25));
-      tl.fromTo(q("[data-live]"), { autoAlpha: 0 }, { autoAlpha: 1, duration: f.L * 0.2 }, at(f, 0.45));
+      tl.fromTo(q("[data-btn]"), { opacity: 0, scale: 0.7 }, { opacity: 1, scale: 1, duration: f.L * 0.3, stagger: f.L * 0.05 }, at(f, 0.25));
+      tl.fromTo(q("[data-live]"), { opacity: 0 }, { opacity: 1, duration: f.L * 0.2 }, at(f, 0.45));
 
       // Make the timeline exactly as long as the page can scroll.
       maxScroll = Math.max(ScrollTrigger.maxScroll(window), f.e);
@@ -316,6 +325,12 @@ export default function Experience() {
       const t = (y - prevEnd) / (from - prevEnd);
       const forward = self?.direction === -1 ? t > 1 - SNAP_COMMIT : t > SNAP_COMMIT;
       return (forward ? from : prevEnd) / maxScroll;
+    };
+
+    // The section filling most of the screen, for the menu.
+    const updateCurrent = () => {
+      const y = window.scrollY + window.innerHeight / 2;
+      setCurrentSection(KEYS.findLast((k) => pins[k].start <= y) ?? "hero");
     };
 
     let driver: gsap.core.Tween | null = null;
@@ -362,6 +377,7 @@ export default function Experience() {
           start: 0,
           end: "max",
           scrub: reduce ? true : SCRUB,
+          onUpdate: updateCurrent,
           snap: reduce
             ? undefined
             : {
@@ -408,14 +424,52 @@ export default function Experience() {
     };
     INTENT.forEach((t) => window.addEventListener(t, start, { passive: true, once: true }));
 
+    /* ---------------- Jumping to a section (menu, #hash, keyboard focus) ---------------- */
+    const landing = (k: Key) => pins[k].start + (pins[k].end - pins[k].start) * LAND[k];
+    const goTo = (k: Key, instant = false) => {
+      start();
+      const y = landing(k);
+      const lenis = lenisRef.current;
+      if (!lenis) return window.scrollTo(0, y);
+      // The pins may have just made the page longer; Lenis only re-measures after a delay.
+      lenis.resize();
+      const screens = Math.abs(y - window.scrollY) / window.innerHeight;
+      lenis.scrollTo(y, instant ? { immediate: true, force: true } : { duration: gsap.utils.clamp(0.8, 2.4, screens * 0.35), force: true });
+    };
+    registerGo(goTo);
+
+    // Content outside the current rest is faded out, so a control that gets
+    // keyboard focus there would be invisible: bring its section to rest.
+    const onFocusIn = (e: FocusEvent) => {
+      const el = e.target;
+      if (!(el instanceof HTMLElement) || !el.matches(":focus-visible")) return;
+      const k = el.closest<HTMLElement>("[data-section]")?.dataset.section;
+      if (!k || !isSection(k)) return;
+      // Next frame: after the browser's own scroll-into-view.
+      requestAnimationFrame(() => {
+        if (cancelled) return;
+        start();
+        const last = RESTS[k][RESTS[k].length - 1];
+        const t = (window.scrollY - pins[k].start) / (pins[k].end - pins[k].start);
+        if (t < last[0] || t > last[1]) goTo(k);
+      });
+    };
+    root.addEventListener("focusin", onFocusIn);
+
     const fontsReady = document.fonts?.ready ?? Promise.resolve();
     fontsReady.then(() => {
-      if (!cancelled && !started) idleId = idle(start);
+      if (cancelled) return;
+      const hash = window.location.hash.slice(1);
+      // After the browser's own jump to the #hash, which ignores the pins.
+      if (hash !== "hero" && isSection(hash)) requestAnimationFrame(() => !cancelled && goTo(hash, true));
+      else if (!started) idleId = idle(start);
     });
 
     return () => {
       cancelled = true;
       cancelIdle();
+      registerGo(null);
+      root.removeEventListener("focusin", onFocusIn);
       timers.forEach((id) => window.clearTimeout(id));
       INTENT.forEach((t) => window.removeEventListener(t, start));
       ScrollTrigger.removeEventListener("refresh", build);
@@ -429,55 +483,41 @@ export default function Experience() {
 
   return (
     <div ref={rootRef} className="relative">
+      <a
+        href="#main"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById("main")?.focus({ preventScroll: true });
+        }}
+        className="sr-only z-50 bg-signal px-4 py-3 font-mono text-sm text-ink focus:not-sr-only focus:fixed focus:left-4 focus:top-3"
+      >
+        {ui.skip}
+      </a>
       <Thread svgRef={svgRef} pathRef={pathRef} pulseRef={pulseRef} packetRef={packetRef} />
 
-      <header data-header data-flow="header" className="fixed inset-x-0 top-0 z-30 flex items-center justify-between px-6 py-5 text-sm md:px-12 lg:px-20">
-        <button
-          type="button"
-          data-track="header_terminal"
-          onClick={openTerminal}
-          aria-label="Open terminal (~)"
-          className="py-2 font-mono text-[13px] tracking-wider text-signal hover:text-signal-hot"
-        >
-          {"// CADU"}<span className="text-neon motion-safe:animate-pulse">_</span>
-        </button>
-        <div className="flex items-center gap-5">
-          <span className="hidden items-center gap-2 font-mono text-[11px] tracking-[0.14em] text-mist md:flex">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-signal shadow-[0_0_8px_#05d9e8]" />
-            SYS.ONLINE
-          </span>
-          <button
-            type="button"
-            data-track="header_get_in_touch"
-            onClick={scrollToEnd}
-            className="chamfer glitch-hover border border-neon/70 bg-neon/10 px-3.5 py-1.5 font-mono text-[12px] uppercase tracking-wider text-neon-hot transition-colors hover:bg-neon hover:text-ink"
-          >
-            Get in touch
-          </button>
-        </div>
-      </header>
+      <Header />
 
       {/* Each wrapper becomes that section's pin spacer (see init). */}
-      <main>
-        <div data-spacer="hero">
+      <main id="main" tabIndex={-1} className="focus:outline-none">
+        <div id="hero" data-spacer="hero">
           <Hero />
         </div>
-        <div data-spacer="value">
+        <div id="value" data-spacer="value">
           <Value />
         </div>
-        <div data-spacer="core">
+        <div id="core" data-spacer="core">
           <Core />
         </div>
-        <div data-spacer="cases">
+        <div id="cases" data-spacer="cases">
           <Cases />
         </div>
-        <div data-spacer="lighthouse">
+        <div id="lighthouse" data-spacer="lighthouse">
           <Lighthouse />
         </div>
-        <div data-spacer="pipeline">
+        <div id="pipeline" data-spacer="pipeline">
           <Pipeline />
         </div>
-        <div data-spacer="contact">
+        <div id="contact" data-spacer="contact">
           <Contact />
         </div>
       </main>

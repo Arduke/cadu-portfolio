@@ -1,12 +1,12 @@
 import { ImageResponse } from "next/og";
-import { hero } from "@/lib/content";
+import type { Content } from "@/lib/content";
 
-export const alt = `${hero.name} (${hero.nickname}) — ${hero.role}`;
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+const size = { width: 1200, height: 630 };
+
+export const socialAlt = ({ hero }: Content) => `${hero.name} (${hero.nickname}) — ${hero.role}`;
 
 /** Social card in the site's neon palette, rendered at build time. */
-export default function OpengraphImage() {
+export function socialCard({ hero }: Content) {
   return new ImageResponse(
     (
       <div

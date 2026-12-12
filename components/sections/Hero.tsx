@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { hero } from "@/lib/content";
+import { useContent } from "@/components/Content";
+import Hint from "@/components/Hint";
+import { fmt } from "@/lib/content";
 
 /** Reads this visit's real Largest Contentful Paint and prints it. */
-function useLcp() {
+function useLcp(lang: string, seconds: string) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (typeof PerformanceObserver === "undefined") return;
@@ -13,19 +15,20 @@ function useLcp() {
       po = new PerformanceObserver((list) => {
         const entries = list.getEntries();
         const last = entries[entries.length - 1];
-        if (last && ref.current) ref.current.textContent = `${Math.round(last.startTime)} ms`;
+        if (last && ref.current) ref.current.textContent = fmt(seconds, { s: (last.startTime / 1000).toLocaleString(lang, { minimumFractionDigits: 1, maximumFractionDigits: 1 }) });
       });
       po.observe({ type: "largest-contentful-paint", buffered: true });
     } catch {
       /* LCP not supported (e.g. Safari < 17): keep the dash */
     }
     return () => po?.disconnect();
-  }, []);
+  }, [lang, seconds]);
   return ref;
 }
 
 export default function Hero() {
-  const lcpRef = useLcp();
+  const { hero, lang } = useContent();
+  const lcpRef = useLcp(lang, hero.seconds);
 
   return (
     <section data-section="hero" className="relative z-10 h-svh overflow-hidden">
@@ -65,14 +68,16 @@ export default function Hero() {
       </div>
 
       <div className="absolute inset-x-0 bottom-6 flex items-end justify-between gap-6 px-6 font-mono text-[11px] uppercase tracking-wider text-mist md:px-12 md:text-xs lg:px-20">
-        <p>
-          <span className="text-signal">LCP</span> on this visit:{" "}
-          <span ref={lcpRef} className="text-paper">
+        {/* A div, not a p: it holds the hint's bubble. */}
+        <div className="text-[12px] normal-case tracking-normal md:text-sm">
+          {hero.loadedIn}{" "}
+          <span ref={lcpRef} className="whitespace-nowrap text-signal-hot">
             —
           </span>
-        </p>
+          <Hint id="lcp" text={hero.loadedHint} />
+        </div>
         <p data-hero-hint className="hidden sm:block">
-          Scroll to follow the thread <span aria-hidden="true" className="text-neon">↓</span>
+          {hero.scroll} <span aria-hidden="true" className="text-neon">↓</span>
         </p>
       </div>
     </section>

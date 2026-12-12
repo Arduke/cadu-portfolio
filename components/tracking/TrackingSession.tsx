@@ -1,13 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { tracking } from "@/lib/content";
+import { useContent } from "@/components/Content";
 import { type DataLayerEvent, clock, elementId, flowOf, pushDataLayer } from "@/lib/tracking";
 
 type Row = { id: number; time: string; event: string; flow: string; detail: string };
 
 const MAX_ROWS = 6;
-const FLASH_MS = 1800;
+const FLASH_MS = 3000;
 const DEPTHS = [25, 50, 75, 90, 100];
 const INTERACTIVE = "a,button,input,select,textarea,summary,[role='button'],[tabindex]";
 
@@ -26,6 +26,7 @@ function visibleText(el: Element): string {
  * Nothing is sent anywhere.
  */
 export default function TrackingSession({ onDisable }: { onDisable: () => void }) {
+  const { tracking } = useContent();
   const [rows, setRows] = useState<Row[]>([]);
   // Client-only component (loaded with ssr:false), so reading the viewport here is safe.
   const [wide] = useState(() => window.matchMedia("(min-width: 768px)").matches);
@@ -47,7 +48,7 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
     };
 
     /* ---- Outline + tooltip over the element that fired ---- */
-    const flash = (el: Element, lines: [string, string][], x: number, y: number) => {
+    const flash = (el: Element, title: string, lines: [string, string][], x: number, y: number) => {
       // Keep at most a few overlays alive when someone clicks around fast.
       while (layer.childElementCount >= 6) layer.firstElementChild?.remove();
 
@@ -58,6 +59,10 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
 
       const tip = document.createElement("div");
       tip.className = "trk-tip chamfer";
+      const head = document.createElement("div");
+      head.className = "trk-title";
+      head.textContent = title;
+      tip.append(head);
       for (const [k, v] of lines) {
         const line = document.createElement("div");
         const key = document.createElement("span");
@@ -68,8 +73,8 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
       }
       const W = window.innerWidth;
       const H = window.innerHeight;
-      const left = Math.max(8, Math.min(x + 14, W - 236));
-      const top = y + 150 > H ? Math.max(8, y - 132) : y + 18;
+      const left = Math.max(8, Math.min(x + 14, W - 276));
+      const top = y + 190 > H ? Math.max(8, y - 172) : y + 18;
       tip.style.cssText = `left:${left}px;top:${top}px`;
 
       layer.append(box, tip);
@@ -91,7 +96,7 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
         { event, flow, element_id: id, element_tag: el.tagName.toLowerCase(), element_text: label, x: px, y: py },
         id,
       );
-      flash(el, [["event", event], ["flow", flow], ["element_id", id], ["time", time], ["x/y", `${px} / ${py}`]], px, py);
+      flash(el, event === "click" ? tracking.tip : tracking.tipFocus, [["event", event], ["flow", flow], ["element_id", id], ["time", time], ["x/y", `${px} / ${py}`]], px, py);
     };
 
     // A mouse click also focuses buttons and links; report that once, as a click.
@@ -179,13 +184,13 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
       pushDataLayer({ event: "tracking_session_end", timestamp: clock() });
       layer.replaceChildren();
     };
-  }, [wide]);
+  }, [wide, tracking]);
 
   return (
     <>
       <div ref={layerRef} aria-hidden="true" className="pointer-events-none fixed inset-0 z-[55]" />
 
-      <p role="status" className="trk-toast chamfer pointer-events-none fixed left-1/2 top-20 z-[56] border border-signal/60 bg-panel px-4 py-2 font-mono text-[11px] uppercase tracking-[0.14em] text-signal-hot md:text-xs">
+      <p role="status" className="trk-toast chamfer pointer-events-none fixed left-1/2 top-20 z-[56] border border-signal/60 bg-panel px-4 py-2 w-max max-w-[calc(100vw-2rem)] text-center text-sm text-signal-hot md:text-base">
         <span aria-hidden="true" className="mr-2 text-neon">●</span>
         {tracking.toast}
       </p>
@@ -193,7 +198,7 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
       <aside
         data-tracking-ui
         data-lenis-prevent
-        aria-label="Simulated dataLayer"
+        aria-label={tracking.panelLabel}
         className={`chamfer fixed bottom-3 right-4 z-[56] w-[min(300px,calc(100vw-2rem))] border border-line bg-panel/95 font-mono text-[10.5px] leading-relaxed text-mist shadow-[0_0_24px_rgb(255_42_109/0.18)] md:bottom-16 md:right-6 ${open ? "" : "max-md:w-auto"}`}
       >
         <div className="flex items-center justify-between gap-3 border-b border-line px-3 py-2">
@@ -204,11 +209,11 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
               setOpen((o) => !o);
             }}
             aria-expanded={open}
-            className="flex items-center gap-2 uppercase tracking-[0.14em] text-paper"
+            className="flex items-center gap-2 uppercase tracking-wider text-paper"
           >
             {tracking.panelTitle}
             <span className="flex items-center gap-1 text-neon">
-              <span aria-hidden="true" className="motion-safe:animate-pulse">●</span> rec
+              <span aria-hidden="true" className="motion-safe:animate-pulse">●</span> {tracking.rec}
             </span>
             <span aria-hidden="true" className="text-mist">{open ? "–" : "+"}</span>
           </button>
@@ -221,7 +226,7 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
           <ol className="h-[8.6rem] space-y-0.5 overflow-hidden px-3 py-2">
             {rows.map((r) => (
               <li key={r.id} className="grid grid-cols-[auto_1fr] gap-x-2">
-                <span className="text-mist/70">{r.time.slice(3)}</span>
+                <span className="text-mist">{r.time.slice(3)}</span>
                 <span className="truncate">
                   <span className="text-signal-hot">{r.event}</span> <span className="text-neon-hot">{r.flow}</span>{" "}
                   <span className="text-paper/80">{r.detail}</span>
@@ -231,7 +236,7 @@ export default function TrackingSession({ onDisable }: { onDisable: () => void }
           </ol>
         )}
         {/* On phones the collapsed panel is just its header row, so it hides less of the page. */}
-        <p className={`border-t border-line px-3 py-1.5 text-[10px] text-mist/80 ${open ? "" : "max-md:hidden"}`}>{tracking.disclaimer}</p>
+        <p className={`border-t border-line px-3 py-1.5 text-[10px] text-mist ${open ? "" : "max-md:hidden"}`}>{tracking.disclaimer}</p>
       </aside>
     </>
   );
